@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#2b1a33">
+<meta name="theme-color" content="#15181c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <title>Drone Trong Phòng</title>
 <style>
-:root{--ink:#2b1a33;--ink2:#49334f;--paper:#fff4e3;--orange:#ff6b2c;--teal:#19b5a5;--red:#e0314b;--gold:#ffd23f;
+:root{--ink:#15181c;--ink2:#2c3238;--paper:#f5f2ea;--orange:#ff6b2c;--teal:#19b5a5;--red:#e0314b;--gold:#ffd23f;
   --t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left);--r:env(safe-area-inset-right)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);
@@ -35,7 +35,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .plate{background:var(--ink);border-radius:12px;padding:8px 12px;font-variant-numeric:tabular-nums}
 #lifeBox{flex:1;max-width:240px;display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center}
 #hp{font-size:24px;font-weight:800;min-width:42px}
-.bar{height:12px;border-radius:6px;background:#5a4364;overflow:hidden}
+.bar{height:12px;border-radius:6px;background:#41484f;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--teal);transform-origin:left}
 #wave{grid-column:1/3;font-size:13px}
 #scoreBox{margin-left:auto;text-align:right;min-width:96px}
@@ -57,10 +57,10 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .lefty .pad.L{left:auto;right:calc(16px + var(--r))}.lefty .pad.R{right:auto;left:calc(16px + var(--l))}
 .lefty .pad,.lefty .pad .ctl{transform:scaleX(-1)}
 .ctl{--p:0;--c:var(--teal);position:absolute;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;font-size:12px;font-weight:700;line-height:1.1;
-  background:radial-gradient(closest-side,var(--ink) 88%,transparent 89%),conic-gradient(var(--c) calc(var(--p)*1turn),#160c1b 0)}
+  background:radial-gradient(closest-side,var(--ink) 88%,transparent 89%),conic-gradient(var(--c) calc(var(--p)*1turn),#070809 0)}
 .ctl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
 .ctl:active,.ctl.on{scale:.93}
-.ctl:disabled{color:#a894ab}
+.ctl:disabled{color:#878f97}
 #fire{width:108px;height:108px;right:0;bottom:0;--c:var(--paper);color:var(--ink);font-size:21px;font-weight:800;
   background:radial-gradient(closest-side,var(--orange) 90%,transparent 91%),conic-gradient(var(--c) calc(var(--p)*1turn),#a63c10 0)}
 #ammo{font-size:15px;font-variant-numeric:tabular-nums}
@@ -75,9 +75,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 
 /* Màn hình */
 .screen{position:absolute;inset:0;overflow:auto;touch-action:pan-y;display:flex;
-  padding:calc(24px + var(--t)) calc(22px + var(--r)) calc(24px + var(--b)) calc(22px + var(--l));background:rgba(43,26,51,.93)}
+  padding:calc(24px + var(--t)) calc(22px + var(--r)) calc(24px + var(--b)) calc(22px + var(--l));background:rgba(18,21,24,.9)}
 .screen>div{margin:auto;width:100%;max-width:430px}
-#start{background:linear-gradient(transparent 50%,var(--ink) 74%)}
+#start{background:linear-gradient(rgba(12,14,16,.94),rgba(12,14,16,.72) 20%,transparent 30%,transparent 50%,var(--ink) 74%)}
 #start>div{margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 #start .grow{flex:1;min-height:190px}
 h1{font-size:clamp(46px,14.5vw,72px);line-height:.95;letter-spacing:-.03em;margin:0 0 10px;font-weight:800}
@@ -90,15 +90,15 @@ p{line-height:1.45;margin:0 0 14px}
 .row{display:flex;gap:10px}
 .plain{flex:1;padding:14px 10px;border-radius:14px;background:var(--ink2);font-weight:700}
 .stack .plain{display:block;width:100%;margin-bottom:10px}
-.note{font-size:14px;color:#e2d2e1;margin:14px 0 0}
+.note{font-size:14px;color:#c9ced3;margin:14px 0 0}
 details{margin-top:10px;font-size:14px;line-height:1.45}summary{cursor:pointer;font-weight:700;padding:6px 0}
 #score2{font-size:68px;font-weight:800;line-height:1;color:var(--orange);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;margin:20px 0 24px;padding:16px 0;border-block:2px solid var(--ink2)}
-.stats dt{font-size:14px;color:#e2d2e1}.stats dd{margin:0;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.stats dt{font-size:14px;color:#c9ced3}.stats dd{margin:0;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .stats>div{display:flex;flex-direction:column}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;background:none;text-align:left;padding:13px 0;border-bottom:2px solid var(--ink2);font-weight:700}
-.opt small{display:block;font-weight:400;color:#e2d2e1;font-size:14px;margin-top:2px}
-.sw{flex:none;width:54px;height:32px;border-radius:16px;background:#6d5674;position:relative}
+.opt small{display:block;font-weight:400;color:#c9ced3;font-size:14px;margin-top:2px}
+.sw{flex:none;width:54px;height:32px;border-radius:16px;background:#4b535b;position:relative}
 .sw::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:var(--paper);top:4px;left:4px;transition:left .15s}
 [aria-checked=true] .sw{background:var(--teal)}[aria-checked=true] .sw::after{left:26px}
 input[type=range]{width:120px;accent-color:var(--orange)}
@@ -123,6 +123,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 <body>
 <main id="game">
   <video id="cam" playsinline muted hidden></video>
+  <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="cv" aria-label="Khung hình trò chơi"></canvas>
 
   <div id="hud" hidden>
@@ -198,7 +199,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), cam = $('cam');
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
-const INK = '#2b1a33', PAPER = '#fff4e3', ORANGE = '#ff6b2c', TEAL = '#19b5a5', GOLD = '#ffd23f', RED = '#e0314b';
+const INK = '#15181c', PAPER = '#f5f2ea', ORANGE = '#ff6b2c', TEAL = '#19b5a5', GOLD = '#ffd23f', RED = '#e0314b';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const vn = n => Math.round(n).toLocaleString('vi-VN');
@@ -297,6 +298,7 @@ const buzz = ms => { if (navigator.vibrate && navigator.userActivation?.hasBeenA
 let G = null, mode = 'start', hold = 0; // hold: đếm ngược 3-2-1
 const keys = { fire: false, aim: false };
 function newGame() {
+  if (window.GFX) GFX.clear();
   baseYaw = yawNow();
   G = { hp: 100, score: 0, wave: 0, kills: 0, shots: 0, hits: 0, reload: 0, cool: 0, emp: 2, shield: 0, shieldCd: 0,
         drones: [], orbs: [], fx: [], queue: 0, spawnT: 0, rest: 1, started: false, hurt: 0, t: 0, beat: 0, kick: 0, shake: 0,
@@ -350,7 +352,7 @@ function fire() {
   if (mode !== 'play' || hold > 0 || G.reload > 0 || G.cool > 0) return;
   if (G.ammo <= 0) { startReload(); return; }
   G.ammo--; G.shots++; G.cool = .13; G.kick = 1;
-  G.fx.push({ k: 'beam', t: 0, life: .09 });
+  G.fx.push({ k: 'beam', t: 0, life: .09 }); G.flash = 1;
   beep(900, 260, .1, 'square', .05);
   const b = target();
   if (b) {
@@ -381,13 +383,14 @@ function hurtDrone(d, n, crit) {
     beep(320, 50, .35, 'sawtooth', .08, p); const n0 = 520 * Math.pow(1.06, Math.min(G.combo, 14));
     beep(n0, n0, .09, 'triangle', .1); beep(n0 * 1.5, n0 * 1.5, .16, 'triangle', .1, null, .07); buzz(35);
   } else {
-    mark(crit ? 'crit' : 'hit');
+    mark(crit ? 'crit' : 'hit'); if (window.GFX) GFX.hit(p, crit);
     if (crit) G.fx.push({ k: 'num', p, t: 0, life: .5, txt: n + '!' });
     beep(crit ? 1500 : 1050, crit ? 2100 : 1050, .045, 'triangle', .07);
     if (d.hp < d.max * .35) burst(p, INK, 2);
   }
 }
 function burst(p, color, n) {
+  if (window.GFX) { if (n >= 14) GFX.boom(p, n > 20 ? 1.9 : .8, opt.calm); else if (n > 2) GFX.boom(p, .32, opt.calm); return; }
   for (let i = 0; i < (opt.calm ? Math.ceil(n / 3) : n); i++)
     G.fx.push({ k: 'bit', p: [...p], v: [rnd(-1.6,1.6), rnd(-1.6,1.6), rnd(-1,2.2)], t: 0, life: rnd(.4,.9), color });
 }
@@ -473,7 +476,7 @@ function update(dt) {
     return;
   }
   for (const k of ['cool', 'shield', 'shieldCd', 'hurt']) G[k] = Math.max(0, G[k] - dt);
-  G.kick *= Math.exp(-dt * 16); G.shake *= Math.exp(-dt * 7);
+  G.kick *= Math.exp(-dt * 16); G.flash = Math.max(0, (G.flash || 0) - dt * 16); G.shake *= Math.exp(-dt * 7);
   if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
   if (G.reload > 0 && (G.reload -= dt) <= 0) { G.reload = 0; G.ammo = G.up.mag; beep(420, 640, .1, 'triangle'); }
   zoom += ((keys.aim ? 1.8 : 1) - zoom) * Math.min(1, dt * 12);
@@ -563,6 +566,12 @@ function drawBody(d, x, y, r, tilt, t, look) { // look: hướng mắt nhìn
   }
   ctx.restore();
 }
+function drawDroneUI(d) { // thanh máu và vòng báo sắp bắn, đè lên mô hình 3D
+  const q = project(posOf(d)); if (q.z < .2) return;
+  const r = d.r * q.s, warn = clamp(1 - d.shot / .7, 0, 1);
+  if (warn) { ctx.strokeStyle = `rgba(255,107,44,${.35 + warn*.65})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(q.x, q.y, r*(2.3 - warn*1.2), 0, TAU); ctx.stroke(); }
+  if (d.kind !== 'boss' && d.hp < d.max) { const w = Math.max(34, r*1.5), y = q.y - r*1.25 - 8; ctx.fillStyle = 'rgba(16,18,21,.85)'; ctx.fillRect(q.x-w/2-2, y-2, w+4, 8); ctx.fillStyle = PAPER; ctx.fillRect(q.x-w/2, y, w*clamp(d.hp/d.max,0,1), 4); }
+}
 function drawDrone(d) {
   const q = project(posOf(d)); if (q.z < .2) return;
   const e = clamp((W/2 - q.x) / W * 2, -1, 1), v = clamp((H/2 - q.y) / H * 2, -1, 1);
@@ -586,24 +595,32 @@ function drawGun() { // súng đồ chơi, vạch trên thân là số đạn c�
   poly(ORANGE, -17, -92, -14, -122, 14, -122, 17, -92);
   poly(INK, -15, 20, -10, -80, 10, -80, 15, 20);
   const n = 8, on = G.reload > 0 ? 0 : Math.ceil(G.ammo / G.up.mag * n);
-  for (let i = 0; i < n; i++) { ctx.fillStyle = i < on ? (on <= 2 ? RED : TEAL) : '#5a4364'; const y = 0 - i * 10, w = 11 - i * .5; ctx.fillRect(-w, y - 7, w*2, 6); }
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i < on ? (on <= 2 ? RED : TEAL) : '#41484f'; const y = 0 - i * 10, w = 11 - i * .5; ctx.fillRect(-w, y - 7, w*2, 6); }
   ctx.restore();
 }
 function draw(now) {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
-  if (G && mode === 'play' && !opt.calm && G.shake > .02) ctx.translate(rnd(-1,1) * G.shake * 9, rnd(-1,1) * G.shake * 9);
-  if (cam.hidden) drawRoom();
+  let sx = 0, sy = 0;
+  if (G && mode === 'play' && !opt.calm && G.shake > .02) { sx = rnd(-1,1) * G.shake * 9; sy = rnd(-1,1) * G.shake * 9; ctx.translate(sx, sy); }
+  const inGame = !!G && ['play', 'pick', 'pause'].includes(mode), g3 = window.GFX;
+  if (g3) {
+    let demo = null;
+    if (mode === 'start') { const b = document.querySelector('#start .grow').getBoundingClientRect(), t = now / 1000, r = clamp(b.height * .3, 0, 88); if (r > 20) demo = { x: W/2 + Math.sin(t*.7) * W*.05, y: b.top + b.height*.5 + Math.sin(t*1.6) * 7, r }; }
+    g3.frame({ W, H, real, dt: mode === 'play' && !hold ? Math.min(.05, real) : 0, t: inGame ? G.t : now / 1000, view, focal: focal(), sx, sy, video: cam.hidden ? null : cam, posOf, demo,
+      drones: inGame ? G.drones : [], orbs: inGame ? G.orbs : [],
+      gun: inGame ? { kick: G.kick, flash: G.flash || 0, reload: G.reload > 0 ? clamp(1 - G.reload / G.up.reload, .001, 1) : 0, ammo: G.ammo, mag: G.up.mag, aim: keys.aim, left: opt.left, calm: opt.calm } : null });
+  } else if (cam.hidden) drawRoom();
   cam.style.transform = `scale(${zoom})`;
-  if (!G || !['play', 'pick', 'pause'].includes(mode)) {
-    if (mode === 'start') { // drone chào ở màn hình đầu
+  if (!inGame) {
+    if (mode === 'start' && !g3 && window.GFXfail) { // drone chào ở màn hình đầu
       const box = document.querySelector('#start .grow').getBoundingClientRect(), t = now / 1000, r = clamp(box.height * .27, 0, 92);
       if (r > 20) drawBody({ ...KIND.scout, kind: 'scout', hp: 1, max: 1, shot: 9 }, W/2 + Math.sin(t*.7) * W*.08, box.top + box.height*.55 + Math.sin(t*1.6) * 8, r, Math.cos(t*.7) * .1, t, [Math.sin(t*.9), Math.cos(t*.6)*.5]);
     }
     ctx.restore(); return;
   }
-  [...G.drones].sort((a, b) => b.d - a.d).forEach(drawDrone);
-  for (const o of G.orbs) {
+  [...G.drones].sort((a, b) => b.d - a.d).forEach(g3 ? drawDroneUI : drawDrone);
+  if (!g3) for (const o of G.orbs) {
     const q = project(o.p); if (q.z < .2) continue;
     const r = o.r * q.s;
     ctx.fillStyle = ORANGE; ctx.strokeStyle = INK; ctx.lineWidth = 3;
@@ -615,6 +632,12 @@ function draw(now) {
     const k = f.t / f.life;
     if (f.k === 'beam') {
       ctx.lineCap = 'round';
+      if (g3) { // tia sáng thon dần về phía mục tiêu
+        const { x, y } = g3.muzzle, dx = W/2 - x, dy = H/2 - y, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L;
+        ctx.globalCompositeOperation = 'lighter';
+        for (const [c, w] of [['rgba(255,90,20,.28)', 15], ['rgba(255,140,50,.6)', 7], ['rgba(255,240,215,1)', 2.6]]) { const a = w*(1-k), b = a*.22; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x+nx*a, y+ny*a); ctx.lineTo(W/2+nx*b, H/2+ny*b); ctx.lineTo(W/2-nx*b, H/2-ny*b); ctx.lineTo(x-nx*a, y-ny*a); ctx.fill(); }
+        ctx.globalCompositeOperation = 'source-over'; continue;
+      }
       ctx.strokeStyle = ORANGE; ctx.lineWidth = 10*(1-k); ctx.beginPath(); ctx.moveTo(W/2, top); ctx.lineTo(W/2, H/2); ctx.stroke();
       ctx.strokeStyle = PAPER; ctx.lineWidth = 4*(1-k); ctx.stroke();
       ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(W/2, top, 16*(1-k)*s, 0, TAU); ctx.fill();
@@ -630,7 +653,7 @@ function draw(now) {
       }
     }
   }
-  drawGun();
+  if (!g3) drawGun();
   for (const d of G.drones) drawArrow(posOf(d), d.color, d.shot < .7);
   for (const o of G.orbs) drawArrow(o.p, ORANGE, true);
   drawReticle();
@@ -692,9 +715,9 @@ function hud() {
 }
 
 /* ---------- Vòng lặp ---------- */
-let last = 0;
+let last = 0, real = 0;
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  real = (now - last) / 1000 || 0; const dt = Math.min(.05, real); last = now;
   applyDrag();
   if (mode === 'play') { update(dt); if (mode === 'play') hud(); }
   draw(now); requestAnimationFrame(frame);
@@ -761,6 +784,11 @@ async function begin(useCam) {
   } else stopCam();
   $('play').disabled = $('playNoCam').disabled = false;
   await new Promise(r => setTimeout(r, 250)); // chờ số đo cảm biến đầu tiên
+  if (!window.GFX && !window.GFXfail) { // 3D còn đang dựng: chờ một chút, quá 6 giây thì chơi bản 2D trước
+    const old = $('play').textContent; $('play').textContent = 'Đang dựng 3D…'; $('play').disabled = $('playNoCam').disabled = true;
+    for (let i = 0; i < 60 && !window.GFX && !window.GFXfail; i++) await new Promise(r => setTimeout(r, 100));
+    $('play').textContent = old; $('play').disabled = $('playNoCam').disabled = false;
+  }
   keepAwake(); applyDrag(); newGame(); show('play');
   if (warn && !hold && (useCam || G.tut < 0)) say(warn, 2.5);
 }
@@ -808,5 +836,6 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
+<script type="module" src="gfx.js?v=1" onerror="window.GFXfail = true"></script>
 </body>
 </html>
