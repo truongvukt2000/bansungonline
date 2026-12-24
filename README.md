@@ -8,6 +8,16 @@ Game bắn drone chạy trên trình duyệt: điện thoại là súng laser, c
 - Đứng yên một chỗ, chỉ xoay người. Chơi trong phòng riêng, đủ sáng.
 - Trên máy tính: kéo chuột để xoay, phím cách để bắn, R nạp đạn, Shift ngắm, Q khiên, E là EMP.
 
+## Có gì trong game
+
+- 4 loại súng và 6 màu, mở dần theo cấp. Không bán gì, không cần tài khoản.
+- Bắn gãy cánh quạt để quái chao đảo; drone đỏ lao thẳng vào người chơi.
+- Thử thách mỗi ngày: cùng loại súng, luật chơi và đội hình quái cho mọi người, kèm chuỗi ngày.
+- 3 nhiệm vụ mỗi ngày, ảnh điểm và link thách bạn bè.
+- Tiếng Việt và tiếng Anh. Mở một lần rồi thì mất mạng vẫn chơi được.
+
+Cấp, nhiệm vụ và kỷ lục chỉ lưu trên máy người chơi.
+
 Hình camera chỉ hiển thị trên máy người chơi, không được ghi hay gửi đi.
 
 Chạy tại máy: `python3 -m http.server 8765` rồi mở http://localhost:8765

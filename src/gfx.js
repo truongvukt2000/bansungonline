@@ -168,7 +168,7 @@ function fan(b, p, r, h, t, rx, rz, n) { // quạt gió bọc giáp, nghiêng v�
 }
 
 /* ================= Mô hình quái (mặt trước hướng +z, đơn vị: bán kính trúng đạn) ================= */
-const TINT = { scout: { armor: '#c9961f', body: '#34383c', eye: '#ff5a1f' }, tank: { armor: '#2f6f68', body: '#2b3033', eye: '#35ffd8' }, boss: { armor: '#7d1420', body: '#22252a', eye: '#ff2a1a' } };
+const TINT = { dart: { armor: '#b3261c', body: '#2a2c30', eye: '#ffd23a' }, scout: { armor: '#c9961f', body: '#34383c', eye: '#ff5a1f' }, tank: { armor: '#2f6f68', body: '#2b3033', eye: '#35ffd8' }, boss: { armor: '#7d1420', body: '#22252a', eye: '#ff2a1a' } };
 
 function scoutParts() { // "ong bắp cày": thân thon, bốn cánh quạt, một mắt kính lớn
   const b = new Build(.8);
@@ -252,36 +252,61 @@ function bossParts() { // trùm: sọ giáp một mắt, bốn càng, bốn qu�
 }
 
 /* ================= Súng (đơn vị cm, nòng hướng -z) ================= */
-function gunParts() {
+function gunParts(id = 'pistol') {
+  const pistol = id === 'pistol'; let muzzle = -23.5, travel = 2.6, cellY = .72;
   const b = new Build(.12, .13), oct = (w, h, c, d, bv = .12) => poly([[-w/2,-h/2+c*.4],[-w/2+c*.4,-h/2],[w/2-c*.4,-h/2],[w/2,-h/2+c*.4],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c]], d, bv);
   // khóa nòng trượt (nhóm riêng để giật lùi)
   const s = new Build(.12, .13);
+  if (pistol) {
   s.add('steel', oct(3.3,3.1,.75,6.2), [0,0,-3.1]).add('steel', oct(3.3,3.1,.75,5), [0,0,-16.1]);
   s.both('steel', box(.62,2.5,7.6,.1), [1.33,-.3,-9.9]).add('dark', box(2.1,2.2,7.6,.1), [0,-.35,-9.9]);
   for (let i = 0; i < 7; i++) s.both('dark', box(.16,2.1,.3,.04), [1.63,-.1,-.9 - i*.62], [.22,0,0]);
   for (let i = 0; i < 4; i++) s.both('dark', box(.16,1.7,.3,.04), [1.63,-.1,-15.6 - i*.62], [.22,0,0]);
   s.add('steel', oct(2.9,2.5,.5,.5,.1), [0,-.1,.12]).add('dark', box(1.0,.5,.4,.08), [0,-1.05,.35]);
   for (let i = 0; i < 6; i++) s.add('metal', tor(.86,.17,PI,18), [0,-.05,-6.9 - i*1.2]); // cuộn dây quanh nòng
+  } else if (id === 'smg') {
+    muzzle = -33; travel = .5; cellY = 1.62;
+    s.add('steel', oct(3.3,3.1,.75,12.4), [0,0,-6.2]); for (let i = 0; i < 6; i++) s.both('dark', box(.16,1.7,.3,.04), [1.63,-.1,-1 - i*.62], [.22,0,0]);
+    b.add('gun', oct(3.2,3.3,.8,13.5,.2), [0,0,-19]).add('steel', cyl(.72,.72,8,18), [0,0,-28.5], [PI/2,0,0]).add('gun', cyl(1.2,1.2,3.4,18), [0,0,-31], [PI/2,0,0]).add('metal', tor(.8,.2), [0,0,-32.8]);
+    for (let i = 0; i < 5; i++) b.both('dark', box(.3,1.3,1.5,.12), [1.55,.1,-14.4 - i*2.3], [.3,0,0]);
+    b.add('poly', box(2,9.5,3.2,.35), [0,-8,-10.6], [.14,0,0]).add('steel', box(2.2,.8,3.5,.15), [0,-12.8,-11.3], [.14,0,0]); for (let i = 0; i < 4; i++) b.both('dark', box(.12,.4,2.2,.05), [1.02,-6.4 - i*1.5,-10.4 - i*.2], [.14,0,0]);
+    b.add('poly', oct(2.2,6.4,.5,2.6,.3), [0,-5.4,-20.5], [-.12,0,0]);
+  } else if (id === 'shotgun') {
+    muzzle = -33.5; travel = .9; cellY = 1.7;
+    s.add('steel', oct(3.6,3.3,.8,9.4), [0,0,-4.7]);
+    b.add('steel', cyl(1.12,1.12,24,24), [0,.52,-21], [PI/2,0,0]).add('steel', cyl(.95,.95,21,22), [0,-1.6,-19.6], [PI/2,0,0]).add('metal', tor(1.0,.2), [0,.52,-33]).add('dark', cyl(.86,.86,.4,20), [0,.52,-32.9], [PI/2,0,0]).add('gun', box(2.6,3.9,1.1,.2), [0,-.5,-30]);
+    b.add('poly', oct(3.9,3.1,.7,8.4,.25), [0,-1.8,-19]); for (let i = 0; i < 7; i++) b.add('dark', box(4.0,2.2,.35,.08), [0,-1.9,-15.9 - i*1.03]);
+    for (let i = 0; i < 5; i++) b.add('shell', cyl(.55,.55,2.3,14), [2.05,.35,-2 - i*1.35]).add('metal', cyl(.6,.6,.5,14), [2.05,-.95,-2 - i*1.35]).add('shell', cyl(.55,.55,2.3,14), [-2.05,.35,-2 - i*1.35]).add('metal', cyl(.6,.6,.5,14), [-2.05,-.95,-2 - i*1.35]);
+  } else { // súng ray
+    muzzle = -38; travel = .4; cellY = 1.62;
+    s.add('steel', oct(3.3,3.1,.75,10.4), [0,0,-5.2]);
+    b.both('gun', oct(1.15,3.5,.35,27,.15), [1.35,0,-23.8]).add('dark', box(1.7,1.2,26,.1), [0,-1.1,-23.5]).add('gun', oct(4.2,4,.8,2.4,.2), [0,0,-36.6]).add('gun', oct(4.0,3.8,.8,1.6,.2), [0,0,-24]);
+    for (let i = 0; i < 12; i++) if (i !== 6) b.add('metal', tor(.78,.2,TAU,18), [0,.35,-12.4 - i*1.95]);
+    b.add('glow', cyl(.3,.3,25,10), [0,.35,-23.5], [PI/2,0,0]); for (let i = 0; i < 6; i++) b.both('glow', box(.08,.22,1.5,.02), [1.95,.5,-13 - i*3.6]);
+    b.add('poly', oct(2.6,2.4,.4,9,.2), [0,-2.9,-19]).add('gun', oct(2.4,4.6,.5,3.4,.2), [0,-5.6,-14.6]).both('glow', box(.08,2.2,.3,.02), [1.23,-5.6,-14.6]);
+  }
   // thân dưới
-  b.add('poly', oct(2.9,2.1,.3,17.6), [0,-2.55,-8.6]).add('poly', oct(3.1,1.3,.25,6), [0,-3.1,-14.3]);
-  for (let i = 0; i < 5; i++) b.add('poly', box(2.5,.45,.62,.08), [0,-3.95,-12.1 - i*1.05]);
+  b.add('poly', oct(2.9,2.1,.3,pistol ? 17.6 : 11), [0,-2.55,pistol ? -8.6 : -5.6]); if (pistol) b.add('poly', oct(3.1,1.3,.25,6), [0,-3.1,-14.3]);
+  if (pistol) for (let i = 0; i < 5; i++) b.add('poly', box(2.5,.45,.62,.08), [0,-3.95,-12.1 - i*1.05]);
   b.add('poly', oct(2.8,10.5,.5,4.7,.3), [0,-8.1,-1.3], [-.3,0,0]); // báng cầm
   for (let i = 0; i < 9; i++) b.both('dark', box(.14,.32,3.4,.05), [1.4,-5 - i*.72,-2.2 + i*.22], [-.3,0,0]);
   b.add('poly', tor(2.1,.28,PI*1.25,24), [0,-4.5,-6.2], [0,PI/2,0], [1,.82,1]).add('steel', horn([[0,-3.4,-5.4],[0,-4.4,-5.9],[0,-5.2,-5.5]], .28, .7), [0,0,0]);
   b.both('steel', cyl(.36,.36,.2,14), [1.5,-2.5,-3], [0,0,PI/2]).both('steel', cyl(.3,.3,.2,14), [1.5,-2.5,-10.5], [0,0,PI/2]).add('steel', box(.3,.5,1.9,.1), [-1.6,-1.95,-5.2]).add('steel', box(.3,.36,2.2,.08), [-1.6,-2.2,-8.6]);
+  if (pistol) { // bù giật, miệng nòng, đèn gắn dưới
   // bù giật và miệng nòng
   b.add('gun', oct(3.7,3.6,.9,3.6,.2), [0,-.2,-20.6]);
   for (let i = 0; i < 3; i++) b.add('dark', box(2.2,.3,.55,.06), [0,1.56,-19.6 - i*.95]).both('dark', box(.3,1.5,.55,.06), [1.75,-.1,-19.6 - i*.95]);
   b.add('metal', tor(.95,.22), [0,0,-22.5]).add('dark', cyl(.82,.82,.4,20), [0,0,-22.35], [PI/2,0,0]);
   // đèn/laser gắn dưới nòng
   b.add('gun', oct(2.3,1.9,.4,4.6,.2), [0,-5.1,-15]).add('metal', tor(.68,.14,TAU,20), [0,-5.1,-17.4]);
+  }
   // kính ngắm phản xạ
   b.add('gun', oct(2.9,.9,.2,4.6,.1), [0,2.0,-3.7]).both('steel', cyl(.3,.3,.3,12), [1.5,2.0,-2.6], [0,0,PI/2]).both('steel', cyl(.3,.3,.3,12), [1.5,2.0,-4.8], [0,0,PI/2]);
   const fr = (w, h, c) => [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c]];
   b.add('gun', poly(fr(3.5,3.1,.8), 1.5, .12, [fr(2.8,2.3,.55)]), [0,3.85,-4.9], [-.06,0,0]);
   b.add('dark', box(1.4,.7,1.6,.15), [0,2.6,-2.4]);
   // ngắm trước
-  s.add('dark', box(.42,.8,.9,.1), [0,1.9,-17.6]);
+  if (pistol) s.add('dark', box(.42,.8,.9,.1), [0,1.9,-17.6]);
   // bàn tay đeo găng, tính theo trục báng súng
   const G = M4([0,-8.1,-1.3], [-.3,0,0]), put = (mat, geo, lp, lr = [0,0,0], ls = 1) => b.add(mat, geo.clone().applyMatrix4(G.clone().multiply(M4(lp, lr, ls))));
   const finger = (y, r, pts, plate) => { put('glove', horn(pts, r, .86, 20, 12), [0,y,0]); const e = pts[pts.length-1]; put('glove', sph(r*.86,14,10), [e[0],e[1]+y,e[2]]); if (plate) put('pad', box(r*1.5,r*1.35,1.5,.18), [-1.95,y+.02,-2.05], [0,.75,0], [.45,1,1]); };
@@ -292,7 +317,7 @@ function gunParts() {
   put('pad', box(2.6,3,.7,.25), [1.2,.2,4.15], [.05,.1,0]);
   put('glove', horn([[1,-2.5,2.4],[1.6,-6,4.6],[2.6,-10,8],[4,-16,14]], 2.25, 1.35, 16, 18), [0,0,0]);
   put('pad', tor(2.35,.42,TAU,28), [1.65,-6.2,4.8], [1.0,.15,0]); put('sleeve', horn([[1.8,-7,5.3],[2.8,-11,8.7],[4.4,-17,15]], 2.75, 1.3, 12, 18), [0,0,0]);
-  return { b, s };
+  return { b, s, muzzle, travel, cellY };
 }
 
 /* ================= Lõi ================= */
@@ -327,7 +352,7 @@ function create() {
   const glowMat = (c, o = 1) => new SpriteMaterial({ map: X.glow, color: c, opacity: o, ...add });
 
   /* ----- Quái ----- */
-  const defs = {}, partsOf = { scout: scoutParts, tank: tankParts, boss: bossParts };
+  const defs = {}, partsOf = { scout: scoutParts, dart: scoutParts, tank: tankParts, boss: bossParts };
   const irisGeo = new CircleGeometry(1.75, 32), discGeo = new CircleGeometry(1, 36); discGeo.rotateX(-PI/2);
   const bladeGeo = new Build(1).add('dark', box(.92,.02,.09,.008), [.48,0,0], [.18,0,0]).add('dark', box(.92,.02,.09,.008), [-.48,0,0], [-.18,0,0]).merged().dark;
   function define(kind) { const p = partsOf[kind](); return defs[kind] ??= { ...p, geo: p.b.merged(), jawGeo: p.jaws.map(j => j[0].merged()), cableGeo: p.cable && p.cable.merged() }; }
@@ -345,7 +370,7 @@ function create() {
     const charge = D.muzzles.map(p => { const s = new Sprite(glowMat('#ff7a2a', 0)); s.position.set(...p); s.renderOrder = 4; body.add(s); return s; });
     return { kind, g, body, rotors, jaws, cable, iris, halo, charge, own, er, smokeT: 0, hot: new Color('#ffb050'), base: new Color(T.eye) };
   }
-  const pool = { scout: [], tank: [], boss: [] }, live = new Map(), wrecks = [];
+  const pool = { dart: [], scout: [], tank: [], boss: [] }, live = new Map(), wrecks = [];
   const take = kind => { const m = pool[kind].pop() || makeEnemy(kind); m.body.rotation.set(0,0,0); for (const o of m.own) o.emissive.setRGB(0,0,0); scene.add(m.g); return m; };
   const give = m => { scene.remove(m.g); pool[m.kind].push(m); };
 
@@ -355,9 +380,11 @@ function create() {
   const v1 = new Vector3(), v2 = new Vector3(), col = new Color(), ORIGIN = new Vector3();
   function animate(m, d, s) {
     const warn = clamp(1 - d.shot / .7, 0, 1), t = s.t + (d.ph || 0);
-    for (const r of m.rotors) r.rotation.y += r.userData.dir * s.adt * 47;
-    m.body.rotation.z = clamp(-(d.vy || 0) * 1.1, -.4, .4) + Math.sin(t*1.7) * .05;
-    m.body.rotation.x = .1 + Math.sin(t*1.3) * .045 - (d.kick || 0) * 1.1;
+    const bR = d.parts && d.parts.R <= 0, bL = d.parts && d.parts.L <= 0; // cánh quạt đã gãy
+    m.rotors.forEach((r, i) => { const off = (i === 0 && bR) || (i === 1 && bL); r.visible = !off; r.rotation.y += r.userData.dir * s.adt * 47; });
+    m.lean = lerp(m.lean || 0, (bL ? .42 : 0) - (bR ? .42 : 0), Math.min(1, s.adt*5));
+    m.body.rotation.z = m.lean + (bR || bL ? Math.sin(t*9)*.07 : 0) + clamp(-(d.vy || 0) * 1.1, -.4, .4) + Math.sin(t*1.7) * .05;
+    m.body.rotation.x = .1 + Math.sin(t*1.3) * .045 - (d.kick || 0) * 1.1 + (d.dive ? .35 : 0);
     m.body.rotation.y = Math.sin(t*.8) * (m.kind === 'boss' ? .1 : .2);
     const open = .16 + Math.sin(t*2.4) * .1 + warn * .5; for (const j of m.jaws) j.rotation.y = j.userData.side * open;
     if (m.cable) { m.cable.rotation.x = Math.sin(t*1.5) * .1; m.cable.rotation.z = Math.sin(t*1.1) * .12; }
@@ -379,7 +406,9 @@ function create() {
     parts.push({ o, type, v, life, s0, s1, op, t: -delay, spin: rnd(-1, 1) });
   }
   const NS = 160, sPos = new Float32Array(NS*6), sCol = new Float32Array(NS*6), sGeo = new BufferGeometry(); sGeo.setAttribute('position', new BufferAttribute(sPos, 3)); sGeo.setAttribute('color', new BufferAttribute(sCol, 3));
-  const sparkMesh = new LineSegments(sGeo, new LineBasicMaterial({ vertexColors: true, ...add })); sparkMesh.frustumCulled = false; sparkMesh.renderOrder = 7; scene.add(sparkMesh);
+  const sparkMesh = new LineSegments(sGeo, new LineBasicMaterial({ vertexColors: true, ...add, blendSrc: OneFactor }));
+  // độ đục theo độ sáng: tia sắp tắt phải trong suốt, không thành vạch đen trên hình camera
+  sparkMesh.material.onBeforeCompile = h => { h.fragmentShader = h.fragmentShader.replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.a = min(1., max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)));'); }; sparkMesh.frustumCulled = false; sparkMesh.renderOrder = 7; scene.add(sparkMesh);
   const sparks = Array.from({ length: NS }, () => ({ t: 1, life: 0, p: new Vector3(), v: new Vector3() })); let si = 0;
   function spray(p, n, speed, life) { for (let i = 0; i < n; i++) { const k = sparks[si = (si+1) % NS]; k.t = 0; k.life = life * rnd(.5, 1.2); k.p.set(...p); k.v.set(rnd(-1,1), rnd(-1,1), rnd(-.7,1.1)).normalize().multiplyScalar(speed * rnd(.4, 1.2)); } }
   const debGeo = box(.09,.05,.07,.012), shards = [debGeo, new Build(1).add('a', new CylinderGeometry(.05,.03,.02,3)).merged().a, new Build(1).add('a', horn([[0,0,0],[.05,.03,0],[.07,.1,.02]], .014, .3, 6, 6)).merged().a], shMats = [shared.dark, shared.metal, shared.pipe], debris = Array.from({ length: 36 }, (_, i) => { const m = new Mesh(shards[i%3], shMats[(i/3|0)%3]); m.visible = false; scene.add(m); return { m, t: 9, v: new Vector3(), w: new Vector3() }; }); let di = 0;
@@ -432,19 +461,31 @@ function create() {
     dark: std({ color: '#0e0f11', metalness: .4, roughness: .7 }), metal: std({ color: '#a4672f', metalness: 1, roughness: .42, roughnessMap: X.metalRough }), poly: std({ vertexColors: true, color: '#4a4338', metalness: .05, roughness: .8, bumpMap: X.polyBump, bumpScale: 1.4 })
   };
   X.fabric.repeat.set(5, 5); gm.glove = std({ color: '#2e3134', roughness: .9, bumpMap: X.fabric, bumpScale: 1.1 }); gm.pad = std({ color: '#26282b', roughness: .55, metalness: .1, bumpMap: X.polyBump, bumpScale: .8 }); gm.sleeve = std({ color: '#5a5a46', roughness: .95, bumpMap: X.fabric, bumpScale: .7 });
+  gm.shell = std({ color: '#a8231a', roughness: .5 }); gm.glow = new MeshBasicMaterial({ color: '#ff8a2e', toneMapped: false });
   const cells = [];
   (() => {
-    const { b, s } = gunParts();
-    for (const [src, to] of [[b.merged(), gun], [s.merged(), slide]]) for (const [k, g] of Object.entries(src)) { const m = new Mesh(g, gm[k]); m.castShadow = m.receiveShadow = true; to.add(m); }
     for (let i = 0; i < 6; i++) { const m = new Mesh(box(1.05,.5,.62,.1), new MeshBasicMaterial({ toneMapped: false })); m.position.set(0, .72, -7.5 - i*1.2 + .0); slide.add(m); cells.push(m); }
     const lens = new Mesh(new CircleGeometry(1.3, 24), new MeshPhysicalMaterial({ color: '#ff7a3a', transparent: true, opacity: .13, roughness: .03, metalness: 0, clearcoat: 1 })); lens.scale.set(1.05, .86, 1); lens.position.set(0, 3.85, -4.9); gun.add(lens);
     const dot = new Sprite(glowMat('#ff2a1a')); dot.position.set(0, 3.85, -5); dot.scale.setScalar(.55); gun.add(dot);
   })();
+  // bốn khẩu súng dùng chung tay cầm; dựng khi cần rồi giữ lại
+  const models = {}; let cur = null; const accent = new Color('#ff8a2e');
+  const SKINS = { base: ['#6d737a','#4d5359','#4a4338','#ff8a2e'], blue: ['#4f6f8f','#2f4a66','#2b2f35','#5fd0ff'], red: ['#8c3a30','#4a2320','#26231f','#ffb03a'], jungle: ['#66705a','#454d38','#3a3a28','#b8ff5a'], ice: ['#c3ccd4','#8d99a3','#3a4148','#7fe8ff'], gold: ['#d9a53a','#a87820','#1d1a16','#fff0a8'] };
+  function model(id) {
+    if (models[id]) return models[id]; const { b, s, ...info } = gunParts(id), all = [], hand = [];
+    for (const [src, to] of [[b.merged(), gun], [s.merged(), slide]]) for (const [k, g] of Object.entries(src)) { const m = new Mesh(g, gm[k]); m.castShadow = m.receiveShadow = k !== 'glow'; m.visible = false; to.add(m); (['glove','pad','sleeve'].includes(k) ? hand : all).push(m); }
+    return models[id] = { ...info, all, hand };
+  }
+  function setGun(id, skin) {
+    const m = model(id), c = SKINS[skin] || SKINS.base; if (cur && cur !== m) for (const x of [...cur.all, ...cur.hand]) x.visible = false; cur = m; for (const x of [...m.all, ...m.hand]) x.visible = true;
+    gm.steel.color.set(c[0]); gm.gun.color.set(c[1]); gm.poly.color.set(c[2]); accent.set(c[3]); gm.glow.color.copy(accent).multiplyScalar(1.3); cells.forEach(x => x.position.y = m.cellY);
+    gunFlash.position.z = m.muzzle - 1.5; muzzleL.position.z = m.muzzle - 2;
+  }
   const scr = document.createElement('canvas'); scr.width = 128; scr.height = 72; const sg = scr.getContext('2d'), scrTex = new CanvasTexture(scr); scrTex.colorSpace = SRGBColorSpace;
   const screen3 = new Mesh(new PlaneGeometry(2.0, 1.12), new MeshBasicMaterial({ map: scrTex, toneMapped: false })); screen3.position.set(0, .12, .44); slide.add(screen3); let shown = '';
   const gunFlash = new Sprite(new SpriteMaterial({ map: X.flash, ...add })); gunFlash.position.set(0, 0, -25); gunFlash.scale.setScalar(15); gun.add(gunFlash);
   const gunSun = new DirectionalLight('#fff3e2', 2.6); gunSun.position.set(-16, 34, 10); gunSun.castShadow = true; gunSun.shadow.mapSize.set(1024, 1024); Object.assign(gunSun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); gunSun.shadow.bias = -.0012; gunSun.shadow.normalBias = .06; gunSun.target.position.set(0, -10, -40); gunScene.add(gunSun, gunSun.target);
-  const gunFill = new HemisphereLight('#cfdcec', '#463b30', .6), muzzleL = new PointLight('#ff9440', 0, 60, 1.2); muzzleL.position.set(0, 3, -26); gunScene.add(gunFill); gun.add(muzzleL);
+  const gunFill = new HemisphereLight('#cfdcec', '#463b30', .6), muzzleL = new PointLight('#ff9440', 0, 60, 1.2); muzzleL.position.set(0, 3, -26); gunScene.add(gunFill); gun.add(muzzleL); setGun('pistol', 'base');
 
   /* ----- Đo sáng từ camera để vật thể ăn theo phòng thật ----- */
   const probe = document.createElement('canvas'); probe.width = probe.height = 12; const pg = probe.getContext('2d', { willReadFrequently: true }); let probeT = 0; const amb = { k: 1, c: new Color('#fff') }, want = { k: 1, c: new Color('#fff') };
@@ -472,6 +513,15 @@ function create() {
   const POSE = { x: 2.6, y: -9.6, z: -42, lx: 6, ly: -8.2, pitch: .17, yaw: .27, roll: -.05 }; // vị trí cầm súng
   const demo = { ph: 0, shot: 9, vy: 0 }; let demoM = null, sway = [0,0], lastF = null, gx = 0;
   const api = { POSE, muzzle: { x: 0, y: 0 }, boom, hit, smokeAt, renderer: R, scene, gunScene, defs, get ratio() { return ratio; },
+    setGun, SKINS: Object.keys(SKINS),
+    snap(w, h, list, tint) { // chụp ảnh cảnh dựng sẵn cho thẻ chia sẻ; không bao giờ chứa hình camera
+      const ms = list.map(([k, x, y, z, turn = 0]) => { const m = take(k); m.g.position.set(x, y, z); m.g.lookAt(ORIGIN); m.g.scale.setScalar(k === 'boss' ? .8 : k === 'tank' ? .42 : .3); animate(m, { shot: 9, vy: 0, ph: 1 }, { t: 2, adt: .016 }); m.body.rotation.y = turn; return m; });
+      const vis = room.visible, fd = fog.density; room.visible = true; fog.density = .035; for (const l of roomL) l.intensity = 30; for (const x of shadows) x.visible = false;
+      const fx = [...parts.map(p => p.o), ...debris.map(d => d.m), sparkMesh, ...(demoM ? [demoM.g] : [])].filter(o => o.visible), bl = boomLight.intensity; for (const o of fx) o.visible = false; boomLight.intensity = 0;
+      R.setPixelRatio(1); R.setSize(w, h, false); camera.fov = 48; camera.aspect = w/h; camera.setViewOffset(w, h, 0, 0, w, h); camera.matrix.set(1,0,0,0, 0,0,-1,0, 0,1,0,0, 0,0,0,1); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+      R.clear(); R.render(scene, camera); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0);
+      ms.forEach(give); for (const o of fx) o.visible = true; boomLight.intensity = bl; room.visible = vis; fog.density = fd; sw = 0; return c;
+    },
     clear() { for (const m of live.values()) give(m); live.clear(); for (const w of wrecks) give(w.m); wrecks.length = 0; for (const p of parts) { p.o.visible = false; free.push(p.o); } parts.length = 0; for (const k of sparks) k.t = 9; for (const d of debris) { d.t = 9; d.m.visible = false; } boomLight.intensity = 0; },
     frame(s) {
       fit(s.W, s.H); pace(s.real); s.adt = s.real > .05 ? .05 : s.real; const dt = s.dt; sense(s.video, s.adt);
@@ -485,6 +535,7 @@ function create() {
         seen.add(d); let m = live.get(d); if (!m) live.set(d, m = take(d.kind));
         const p = s.posOf(d); m.g.position.set(...p); m.g.lookAt(ORIGIN); m.g.scale.setScalar(d.r * 1.08 * clamp(d.born*3 + .1, .1, 1)); animate(m, d, s);
         if (d.hp < d.max*.35 && (m.smokeT -= dt) <= 0 && dt) { m.smokeT = .16; smokeAt(p, d.r*3); if (Math.random() < .3) spray(p, 3, 1.4, .3); }
+        if (d.parts && dt && (m.partT = (m.partT || 0) - dt) <= 0) { m.partT = .12; for (const [k, i] of [['R',0],['L',1]]) if (d.parts[k] <= 0) { v1.setFromMatrixPosition(m.rotors[i].parent.matrixWorld); const q = [v1.x, v1.y, v1.z]; smokeAt(q, d.r*2.4); if (Math.random() < .5) spray(q, 3, 1.5, .3); } }
         const sd = shadows[n++]; if (sd) { sd.visible = true; sd.position.set(p[0], p[1], -1.385); sd.scale.setScalar(d.r*2.3); }
       }
       for (const [d, m] of live) if (!seen.has(d)) { live.delete(d); if (d.dead) { wrecks.push({ m, t: 0, v: new Vector3(rnd(-.5,.5), rnd(-.5,.5), .9), w: rnd(-5,5) }); for (const o of m.own) o.emissive.setRGB(0,0,0); m.halo.material.opacity = 0; m.iris.material.color.set('#220b06'); for (const c of m.charge) c.material.opacity = 0; } else give(m); }
@@ -492,8 +543,8 @@ function create() {
 
       // drone ở màn hình đầu
       if (s.demo) {
-        if (!demoM) { demoM = take('scout'); } const D = s.demo, dist = s.focal / D.r * .92, x = (D.x - s.W/2)/s.focal*dist, y = (s.H/2 - D.y)/s.focal*dist;
-        demoM.g.visible = true; demoM.g.position.set(...[0,1,2].map(i => f[i]*dist + r[i]*x + u[i]*y)); demoM.g.lookAt(ORIGIN); demoM.g.scale.setScalar(1); demo.vy = Math.cos(s.t*.7)*.12; animate(demoM, demo, s); demoM.body.rotation.y = Math.sin(s.t*.55)*.75; demoM.body.rotation.x = .2 + Math.sin(s.t*.8)*.08;
+        if (!demoM) { demoM = take('scout'); } const D = s.demo, dist = 4.6, size = D.r * dist / s.focal / .92, x = (D.x - s.W/2)/s.focal*dist, y = (s.H/2 - D.y)/s.focal*dist;
+        demoM.g.visible = true; demoM.g.position.set(...[0,1,2].map(i => f[i]*dist + r[i]*x + u[i]*y)); demoM.g.lookAt(ORIGIN); demoM.g.scale.setScalar(size); demo.vy = Math.cos(s.t*.7)*.12; animate(demoM, demo, s); demoM.body.rotation.y = Math.sin(s.t*.55)*.75; demoM.body.rotation.x = .2 + Math.sin(s.t*.8)*.08;
        
       } else if (demoM) { give(demoM); demoM = null; }
 
@@ -514,17 +565,21 @@ function create() {
         const side = g.left ? 1 : -1; gunHold.scale.x = screen3.scale.x = -side; gx = lerp(gx, side*(land ? POSE.lx : POSE.x), .2); const rl = g.reload, dip = Math.sin(clamp(rl, 0, 1)*PI), br = Math.sin(s.t*1.6)*.09;
         gunHold.position.set(gx + sway[0], (land ? POSE.ly : POSE.y) + br + sway[1] - dip*7 - (g.aim ? 1.4 : 0), POSE.z + kick*2.4 + dip*3);
         gunHold.rotation.set(POSE.pitch + kick*.075 + dip*.5 + sway[1]*.02, side*POSE.yaw - sway[0]*.03, side*POSE.roll + sway[0]*.05 + dip*side*-.75);
-        slide.position.z = kick > .15 ? kick*2.6 : 0; if (rl > .55 && rl < .8) slide.position.z = 2.4;
-        const lit = rl > 0 ? Math.floor(rl*7) : Math.ceil(g.ammo/g.mag*6), low = g.ammo/g.mag <= .25; cells.forEach((c, i) => c.material.color.set(i < lit ? (low && !rl ? '#ff3b22' : '#ff8a2e') : '#1c1613').multiplyScalar(i < lit ? 1.35 : 1));
-        const txt = rl > 0 ? '--' : '' + g.ammo; if (txt + low !== shown) { shown = txt + low; sg.fillStyle = '#0a0705'; sg.fillRect(0,0,128,72); sg.fillStyle = low || rl ? '#ff4a2e' : '#ffa24a'; sg.font = '700 58px ui-monospace,Menlo,monospace'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(txt, 64, 39); scrTex.needsUpdate = true; }
+        slide.position.z = kick > .15 ? kick*cur.travel : 0; if (rl > .55 && rl < .8) slide.position.z = cur.travel*.9;
+        const lit = rl > 0 ? Math.floor(rl*7) : Math.ceil(g.ammo/g.mag*6), low = g.ammo/g.mag <= .25; cells.forEach((c, i) => c.material.color.set(i < lit ? (low && !rl ? '#ff3b22' : accent) : '#1c1613').multiplyScalar(i < lit ? 1.35 : 1));
+        for (const x of cur.hand) x.visible = true; dot.visible = true; const txt = rl > 0 ? '--' : '' + g.ammo; if (txt + low !== shown) { shown = txt + low; sg.fillStyle = '#0a0705'; sg.fillRect(0,0,128,72); sg.fillStyle = low || rl ? '#ff4a2e' : '#ffa24a'; sg.font = '700 58px ui-monospace,Menlo,monospace'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(txt, 64, 39); scrTex.needsUpdate = true; }
         const fl = g.flash; gunFlash.visible = fl > 0; gunFlash.material.opacity = fl * (g.calm ? .45 : 1); if (fl > .9) gunFlash.material.rotation = rnd(0, TAU); gunFlash.scale.setScalar(9 + fl*7); muzzleL.intensity = fl * (g.calm ? 60 : 200);
-        gunHold.updateMatrixWorld(true); v2.set(0, 0, -23.5).applyMatrix4(gun.matrixWorld).project(gunCam); api.muzzle.x = (v2.x*.5+.5)*s.W; api.muzzle.y = (-v2.y*.5+.5)*s.H;
+        gunHold.updateMatrixWorld(true); v2.set(0, 0, cur.muzzle).applyMatrix4(gun.matrixWorld).project(gunCam); api.muzzle.x = (v2.x*.5+.5)*s.W; api.muzzle.y = (-v2.y*.5+.5)*s.H;
+        R.clearDepth(); R.render(gunScene, gunCam);
+      } else if (s.show) { // xoay súng ở màn hình chọn súng
+        const land = s.W > s.H; gunCam.aspect = s.W/s.H; gunCam.fov = 40; gunCam.setViewOffset(s.W, s.H, s.show.dx, s.show.dy, s.W, s.H); gunCam.updateProjectionMatrix(); for (const x of cur.hand) x.visible = false; dot.visible = gunFlash.visible = false; muzzleL.intensity = 0;
+        const a = PI/2 + Math.sin(s.t*.6)*.55, mid = cur.muzzle/2; gunHold.scale.x = screen3.scale.x = 1; gunHold.rotation.set(.12, a, 0); gunHold.position.set(-Math.sin(a)*mid, 3, (land ? -62 : -118) - Math.cos(a)*mid); slide.position.z = 0; cells.forEach(c => c.material.color.copy(accent).multiplyScalar(1.3));
         R.clearDepth(); R.render(gunScene, gunCam);
       }
     }
   };
   // dựng sẵn mô hình và biên dịch shader để không giật lúc quái xuất hiện lần đầu
-  for (const k of ['scout','scout','scout','tank','tank','boss']) { const m = makeEnemy(k); m.g.position.set(0, 5, 0); scene.add(m.g); pool[k].push(m); }
+  for (const k of ['dart','scout','scout','scout','tank','tank','boss']) { const m = makeEnemy(k); m.g.position.set(0, 5, 0); scene.add(m.g); pool[k].push(m); }
   api.ready = Promise.all([R.compileAsync(scene, camera), R.compileAsync(gunScene, gunCam)]).then(() => { for (const k in pool) for (const m of pool[k]) scene.remove(m.g); });
   // iPhone có thể thu hồi WebGL khi app nằm nền: tạm vẽ 2D rồi dựng lại khi được trả
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (window.GFX === api) window.GFX = null; canvas.hidden = true; }, { once: true });
