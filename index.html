@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#2b1a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drone Phòng">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <title>Drone Trong Phòng</title>
 <style>
 :root{--ink:#2b1a33;--paper:#fff4e3;--orange:#ff6b2c;--teal:#19b5a5;--red:#e0314b}
@@ -11,6 +18,9 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 #game{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+/* iPhone mở từ màn hình chính: 100% bị thiếu phần thanh trạng thái, 100vh mới là cả màn hình */
+html.app,html.app body{height:100vh}
+html.app #game{bottom:auto;height:100vh}
 video,canvas{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:cover}
 [hidden]{display:none!important}
@@ -86,6 +96,8 @@ p{line-height:1.5;margin:0 0 14px}
     <p>Điện thoại là súng laser, căn phòng là đấu trường. Đứng yên, xoay người tìm drone và bắn hạ trước khi chúng bắn bạn.</p>
     <button class="big" id="play">Bắt đầu chơi</button>
     <button class="plain" id="playNoCam">Chơi không dùng camera</button>
+    <div class="rules" id="iosTip" hidden><strong>Chơi toàn màn hình trên iPhone</strong>
+      Trong Safari, bấm <b>Chia sẻ</b> (iOS mới: nằm trong menu ở thanh địa chỉ), chọn <b>Thêm vào MH chính</b>, rồi mở game từ biểu tượng vừa tạo.</div>
     <div class="rules"><strong>Chơi an toàn</strong>
       Đứng yên một chỗ trong phòng riêng, đủ sáng, không gần cầu thang hay đồ dễ vỡ. Chỉ xoay người, không đi lại. Game có hiệu ứng chớp sáng; hãy dừng nếu thấy chóng mặt.</div>
     <p class="note">Hình camera chỉ hiển thị trên máy bạn, không được ghi hay gửi đi. Trên máy tính: kéo chuột để xoay, phím cách để bắn, Shift để ngắm, Q khiên, E là EMP.</p>
@@ -120,11 +132,13 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 0, H = 0;
 function resize() {
   const d = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+  W = $('game').clientWidth; H = $('game').clientHeight;
   cv.width = W * d; cv.height = H * d;
   ctx.setTransform(d, 0, 0, d, 0, 0);
 }
+if (navigator.standalone === true) document.documentElement.classList.add('app');
 addEventListener('resize', resize); resize();
+if (window.ResizeObserver) new ResizeObserver(resize).observe($('game'));
 
 /* ---------- Hướng nhìn: cảm biến hoặc kéo tay ----------
    Hệ trục thế giới: x phải (đông), y trước (bắc), z lên. */
@@ -436,6 +450,27 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+/* ---------- Toàn màn hình ----------
+   Android: Fullscreen API. iPhone: mở từ biểu tượng trên màn hình chính. */
+const root = document.documentElement;
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFull() { // phải gọi ngay trong thao tác chạm
+  if (standalone || !canFull || isFull() || !matchMedia('(pointer: coarse)').matches) return;
+  try {
+    const p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen();
+    if (p && p.catch) p.catch(() => {});
+  } catch {}
+}
+function leaveFull() {
+  if (!isFull()) return;
+  const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  if (p && p.catch) p.catch(() => {});
+}
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, resize);
+$('iosTip').hidden = standalone || canFull || !/iPhone|iPod/.test(navigator.userAgent);
+
 /* ---------- Màn hình và quyền ---------- */
 function show(m) {
   mode = m; keys.fire = keys.aim = false; $('aim').classList.remove('on');
@@ -452,7 +487,9 @@ async function begin(useCam) {
   // iOS: phải xin quyền cảm biến ngay trong thao tác chạm, trước mọi await khác
   try {
     const D = window.DeviceOrientationEvent;
-    if (D && D.requestPermission && await D.requestPermission() !== 'granted') warn = 'Không có cảm biến: kéo màn hình để xoay';
+    const ask = D && D.requestPermission ? D.requestPermission() : null;
+    goFull();
+    if (ask && await ask !== 'granted') warn = 'Không có cảm biến: kéo màn hình để xoay';
   } catch { warn = 'Không có cảm biến: kéo màn hình để xoay'; }
   addEventListener('deviceorientation', onOrient);
   if (useCam) {
@@ -478,10 +515,10 @@ function endGame(quit) {
 const pause = () => { if (mode === 'play') show('pause'); };
 $('play').onclick = () => begin(true);
 $('playNoCam').onclick = () => begin(false);
-$('again').onclick = () => { audio(); newGame(); show('play'); };
-$('home').onclick = () => { stopCam(); removeEventListener('deviceorientation', onOrient); view.sensor = false; if (lock) lock.release().catch(() => {}); show('start'); };
+$('again').onclick = () => { goFull(); audio(); newGame(); show('play'); };
+$('home').onclick = () => { leaveFull(); stopCam(); removeEventListener('deviceorientation', onOrient); view.sensor = false; if (lock) lock.release().catch(() => {}); show('start'); };
 $('pause').onclick = pause;
-$('resume').onclick = () => { audio(); keepAwake(); show('play'); };
+$('resume').onclick = () => { goFull(); audio(); keepAwake(); show('play'); };
 $('quit').onclick = () => endGame(true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
