@@ -367,7 +367,7 @@ function gunParts(id = 'pistol') {
   glove([[-18,6.4,14,3.7,4],[-12,3.6,8.6,3.24,3.5],[-9,2.54,5.65,3,3.3],
     [-7,1.98,3.37,3.1,3.52],[-5.3,1.36,1.94,3.12,3.45],[-4.3,.94,1.08,3.14,3.28],
     [-3.45,.58,.45,2.99,2.94],[-2.88,.33,.12,2.65,2.56],[-2.4,.12,-.21,1.7,1.86],[-2.28,0,-.45,.06,.08]],1);
-  glove([[-18,-7.5,11,3.8,4],[-12,-4,6,3.1,3.6],[-9,-3.26,2.6,2.89,3.4],
+  if (pistol) glove([[-18,-7.5,11,3.8,4],[-12,-4,6,3.1,3.6],[-9,-3.26,2.6,2.89,3.4],
     [-7,-3.21,.17,2.57,3.86],[-5.45,-3.21,-1.37,2.26,3.66],[-4.38,-3.26,-2.09,1.83,3.1],
     [-3.67,-3.12,-2.46,1.39,2.45],[-3.24,-2.97,-2.4,.96,1.6],[-3.06,-2.7,-2.2,.06,.06]],-1);
   function finger(pts,r,taper,mat='glove') {
@@ -379,12 +379,38 @@ function gunParts(id = 'pistol') {
     const y=-6.55-i*1.65,z=i*.48;
     finger([[2,y,.3+z],[2.15,y,-3+z],[.42,y,-4.48+z],[-1.72,y,-3.79+z],[-2,y,-1.44+z]],.96-i*.04,.81);
   }
-  for(let i=0;i<4;i++){
-    const y=-6.4-i*1.54,z=i*.4;
-    finger([[-4,y,-2+z],[-3.45,y,-4.35+z],[-1.15,y,-5.85+z],[1.47,y,-5.47+z],[2.93,y,-3.27+z]],.9-i*.04,.86);
+  if (pistol) {
+    for(let i=0;i<4;i++){
+      const y=-6.4-i*1.54,z=i*.4;
+      finger([[-4,y,-2+z],[-3.45,y,-4.35+z],[-1.15,y,-5.85+z],[1.47,y,-5.47+z],[2.93,y,-3.27+z]],.9-i*.04,.86);
+    }
+    // Hai ngón cái xếp chồng dọc thân súng.
+    finger([[-3.26,-4.81,-1.2],[-3.8,-4.14,-3.9],[-3.08,-3.48,-6.19],[-2.31,-3.25,-8.26]],1.18,.69);
+  } else {
+    // Tay đỡ ôm ốp trước, cẳng tay chạy chéo về vai đối diện.
+    const z = id==='smg' ? -20.5 : id==='rail' ? -17 : -19;
+    const offset = id==='smg' ? 0 : .65;
+    glove([[-17,-12,z+19,3.4,4],[-13,-9,z+12,3.05,3.65],[-9,-6.4,z+6,2.65,3.55],
+      [-7,-4.52,z+3.1,2.4,3.55],[-5.65,-3.23,z+1,2.22,3.79],[-4.4,-2.6,z,1.9,3.55],
+      [-3.26,-2.31,z-.56,1.42,3.27],[-2.35,-2.12,z-1,.95,2.44],[-2.09,-2.18,z-1,.1,.1]],-1);
+    finger([[-2.75,-5.4,z+1.6],[-3.1,-3.65,z+.37],[-2.7,-2.1,z-1.2],[-2.05,-1.51,z-3.25]],1.21,.68);
+    for (let i=0;i<4;i++) {
+      const depth=z-2.7+i*1.65, y=-5.28-offset+.22*i;
+      finger([[-3.12,y,depth],[-1.52,y-.9,depth],[1.14,y-.74,depth],[2.33,y+.5,depth],[2.26,y+2.34,depth]],.91-i*.042,.84);
+    }
+    // Phần thân sau và ray kéo dài đến vai, chừa trống đường ngắm.
+    b.add('gun',oct(3.4,2.88,.62,10.6,.16),[0,-.79,5.4]);
+    b.add('poly',oct(3.55,3.26,.67,10.6,.18),[0,-.92,15.2]);
+    b.add('dark',oct(3.38,2.89,.52,1.1),[0,-.98,20.62]);
+    // Tựa má nối tới vai khi nhìn dọc, ẩn phần nối ngoài mô hình trong kho.
+    b.add('shoulder',oct(3.14,2.95,.56,20,.18),[0,-1.68,30.35],[.075,0,0]);
+    b.both('dark',box(.16,.74,7.5,.06),[1.76,-1.18,15.6]);
+    b.both('gun',box(.18,.15,6,.06),[1.85,-1.18,15.5]);
+    b.add('dark',box(2.32,.28,16,.1),[0,.74,9.43]);
+    for(let i=0;i<12;i++) b.add('gun',box(2.4,.19,.67,.045),[0,.91,1.94+i*1.18]);
+    b.both('dark',box(.13,.32,8,.05),[1.72,-.83,5.33]);
+    b.both('metal',cyl(.22,.22,.11,10),[1.78,-1.48,3],[0,0,PI/2]);
   }
-  // Hai ngón cái xếp chồng dọc thân súng.
-  finger([[-3.26,-4.81,-1.2],[-3.8,-4.14,-3.9],[-3.08,-3.48,-6.19],[-2.31,-3.25,-8.26]],1.18,.69);
   // Củ ngón cái chuyển dần xuống gò bàn tay, đầu ngón áp sát thân.
   const thumb = [[2.43,-8.61,4.69],[1.79,-6.98,4.32],[.87,-5.55,3.81],
     [-.24,-4.41,2.86],[-1.56,-3.81,1.98],[-2.48,-3.27,.45],[-2.69,-2.94,-1.88],[-2.32,-2.97,-4.45]];
@@ -535,6 +561,7 @@ function create() {
   };
   gm.glove = std({ color: '#1d2025', roughness: .55, bumpMap: X.polyBump, bumpScale: .82 });
   gm.pad = std({ color: '#1c1e23', roughness: .51, bumpMap: X.polyBump, bumpScale: .62 });
+  gm.shoulder = gm.poly;
   gm.welt = std({ color: '#6b6d70', roughness: .82 });
   gm.shell = std({ color: '#a8231a', roughness: .5 }); gm.glow = new MeshBasicMaterial({ color: '#ff8a2e', toneMapped: false });
   const cells = [];
@@ -546,14 +573,14 @@ function create() {
   const SKINS = { base: ['#41464c','#333941','#212327','#ff8a2e'], blue: ['#4f6f8f','#2f4a66','#2b2f35','#5fd0ff'], red: ['#8c3a30','#4a2320','#26231f','#ffb03a'], jungle: ['#66705a','#454d38','#3a3a28','#b8ff5a'], ice: ['#c3ccd4','#8d99a3','#3a4148','#7fe8ff'], gold: ['#d9a53a','#a87820','#1d1a16','#fff0a8'] };
   function model(id) {
     if (models[id]) return models[id]; const { b, s, ...info } = gunParts(id), all = [], hand = [];
-    for (const [src, to] of [[b.merged(), gun], [s.merged(), slide]]) for (const [k, g] of Object.entries(src)) { const m = new Mesh(g, gm[k]); m.castShadow = m.receiveShadow = k !== 'glow'; m.visible = false; to.add(m); (['glove','pad','welt'].includes(k) ? hand : all).push(m); }
+    for (const [src, to] of [[b.merged(), gun], [s.merged(), slide]]) for (const [k, g] of Object.entries(src)) { const m = new Mesh(g, gm[k]); m.castShadow = m.receiveShadow = k !== 'glow'; m.visible = false; to.add(m); (['glove','pad','welt','shoulder'].includes(k) ? hand : all).push(m); }
     return models[id] = { ...info, all, hand };
   }
   function setGun(id, skin) {
     const m = model(id), c = SKINS[skin] || SKINS.base; if (cur && cur !== m) for (const x of [...cur.all, ...cur.hand]) x.visible = false; cur = m; for (const x of [...m.all, ...m.hand]) x.visible = true;
-    lens.visible = !m.pistol; dot.visible = !m.pistol;
+    screen3.visible = m.pistol; lens.visible = !m.pistol; dot.visible = !m.pistol;
     gm.steel.color.set(c[0]); gm.gun.color.set(c[1]); gm.poly.color.set(c[2]); accent.set(c[3]); gm.glow.color.copy(accent).multiplyScalar(1.3); cells.forEach(x => x.position.y = m.cellY);
-    gunFlash.position.z = m.muzzle - 1.5; muzzleL.position.z = m.muzzle - 2;
+    gunFlash.position.set(0, id==='shotgun' ? .52 : 0, m.muzzle); muzzleL.position.z = m.muzzle - 2;
   }
   const scr = document.createElement('canvas'); scr.width = 128; scr.height = 72; const sg = scr.getContext('2d'), scrTex = new CanvasTexture(scr); scrTex.colorSpace = SRGBColorSpace;
   const screen3 = new Mesh(new PlaneGeometry(2.0, 1.12), new MeshBasicMaterial({ map: scrTex, toneMapped: false })); screen3.position.set(0, .12, .44); slide.add(screen3); let shown = '';
@@ -640,21 +667,28 @@ function create() {
         gunHold.scale.x = screen3.scale.x = side;
         const rl = g.reload, dip = Math.sin(clamp(rl,0,1)*PI), br = g.calm ? 0 : Math.sin(s.t*1.6)*.082;
         // Đưa đường ngắm của vũ khí đang dùng về tâm camera.
-        const gx = side*(land ? POSE.lx : POSE.x)*hip;
-        const z = land ? POSE.z : -Math.max(51, Math.min(70, 28*s.H/s.W));
+        const gx = side*(cur.pistol ? (land ? POSE.lx : POSE.x) : (land ? 6.3 : 2.55))*hip;
+        const z = cur.pistol ? (land ? POSE.z : -Math.max(51, Math.min(70, 28*s.H/s.W))) : (land ? -29 : -Math.max(37,Math.min(51,20*s.H/s.W)));
         const sight = cur.pistol ? 2.55 : 3.85;
         const sx = g.calm ? 0 : sway[0]*hip, sy = g.calm ? 0 : sway[1]*hip;
-        gunHold.position.set(gx+sx, lerp((land ? POSE.ly : POSE.y)+br-(cur.pistol ? 0 : 1.45),-sight,ads)+sy-dip*6, z+kick*1.6+dip*3+ads*9);
-        gunHold.rotation.set(POSE.pitch*hip+kick*.045+dip*.42+sy*.02, side*(land ? POSE.yaw : .085)*hip-sx*.025, side*(POSE.roll*hip+dip*.65)+sx*.04);
+        gunHold.position.set(gx+sx, lerp((cur.pistol ? (land ? POSE.ly : POSE.y) : (land ? -6.26 : -8.24))+br,-sight,ads)+sy-dip*6, z+kick*(cur.pistol ? 1.6 : .65)+dip*2+ads*(cur.pistol ? 9 : 2));
+        // Trục nòng hướng về điểm hội tụ cố định trên đường ngắm. Khi ADS, căn theo kính.
+        const rise = .018*kick*(1-g.flash);
+        const convergence = land ? 70 : 86;
+        const pitch = cur.pistol ? POSE.pitch*hip+kick*.045+sy*.02 :
+          Math.atan2(-gunHold.position.y-sight*ads,convergence)+rise;
+        const yaw = cur.pistol ? side*(land ? POSE.yaw : .085)*hip-sx*.025 :
+          Math.atan2(gunHold.position.x,Math.hypot(convergence,gunHold.position.y+sight*ads));
+        gunHold.rotation.set(pitch+dip*.42, yaw, side*(POSE.roll*hip+dip*.65)+sx*.04);
         slide.position.z = kick > .15 ? kick*cur.travel : 0; if (rl > .55 && rl < .8) slide.position.z = cur.travel*.9;
         const lit = rl > 0 ? Math.floor(rl*7) : Math.ceil(g.ammo/g.mag*6), low = g.ammo/g.mag <= .25; cells.forEach((c, i) => c.material.color.set(i < lit ? (low && !rl ? '#ff3b22' : accent) : '#1c1613').multiplyScalar(i < lit ? 1.35 : 1));
         for (const x of cur.hand) x.visible = true; dot.visible = !cur.pistol; const txt = rl > 0 ? '--' : '' + g.ammo; if (txt + low !== shown) { shown = txt + low; sg.fillStyle = '#0a0705'; sg.fillRect(0,0,128,72); sg.fillStyle = low || rl ? '#ff4a2e' : '#ffa24a'; sg.font = '700 58px ui-monospace,Menlo,monospace'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(txt, 64, 39); scrTex.needsUpdate = true; }
         const fl = g.flash; gunFlash.visible = fl > 0; gunFlash.material.opacity = fl * (g.calm ? .45 : 1); if (fl > .9) gunFlash.material.rotation = rnd(0, TAU); gunFlash.scale.setScalar(9 + fl*7); muzzleL.intensity = fl * (g.calm ? 60 : 200);
-        gunHold.updateMatrixWorld(true); v2.set(0, 0, cur.muzzle).applyMatrix4(gun.matrixWorld).project(gunCam); api.muzzle.x = (v2.x*.5+.5)*s.W; api.muzzle.y = (-v2.y*.5+.5)*s.H;
+        gunHold.updateMatrixWorld(true); v2.copy(gunFlash.position).applyMatrix4(gun.matrixWorld).project(gunCam); api.muzzle.x = (v2.x*.5+.5)*s.W; api.muzzle.y = (-v2.y*.5+.5)*s.H;
         R.clearDepth(); R.render(gunScene, gunCam);
       } else if (s.show) { // xoay súng ở màn hình chọn súng
         const land = s.W > s.H; gunCam.aspect = s.W/s.H; gunCam.fov = 40; gunCam.setViewOffset(s.W, s.H, s.show.dx, s.show.dy, s.W, s.H); gunCam.updateProjectionMatrix(); for (const x of cur.hand) x.visible = false; dot.visible = gunFlash.visible = false; muzzleL.intensity = 0;
-        const a = PI/2 + Math.sin(s.t*.6)*.55, mid = cur.muzzle/2; gunHold.scale.x = screen3.scale.x = 1; gunHold.rotation.set(.12, a, 0); gunHold.position.set(-Math.sin(a)*mid, 3, (land ? -62 : -118) - Math.cos(a)*mid); slide.position.z = 0; cells.forEach(c => c.material.color.copy(accent).multiplyScalar(1.3));
+        const a = PI/2 + Math.sin(s.t*.6)*.55, mid = (cur.muzzle+(cur.pistol ? 0 : 20))/2; gunHold.scale.x = screen3.scale.x = 1; gunHold.rotation.set(.12, a, 0); gunHold.position.set(-Math.sin(a)*mid, 3, (land ? -62 : -118)*(cur.pistol ? 1 : 1.5) - Math.cos(a)*mid); slide.position.z = 0; cells.forEach(c => c.material.color.copy(accent).multiplyScalar(1.3));
         R.clearDepth(); R.render(gunScene, gunCam);
       }
     }
