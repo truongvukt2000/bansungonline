@@ -225,6 +225,47 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 #start .grow{min-height:130px}
 @media(max-height:460px){#start .grow{min-height:0}}
 @media(hover:hover){.plain:hover,.day:hover,.seg button:hover{background:#354456}.big:hover{filter:brightness(1.12)}}
+
+#start .row .plain{padding:12px 3px;gap:5px;font-size:14px;min-height:48px}
+#start .row{gap:6px}
+@media(max-width:370px),(max-height:460px) and (max-width:740px){#start .row .plain{flex-direction:column;font-size:12px;padding:6px 1px}}
+#over .row button{font-size:14px;padding:12px 4px}
+#ranks{width:min(460px,94vw);height:min(730px,92vh);height:min(730px,92dvh);padding:0;background:#10171f;color:var(--paper);border:1px solid #ffffff30;border-radius:16px;touch-action:pan-y}
+#ranks[open]{display:flex;flex-direction:column}
+#ranks::backdrop{background:#03070cce}
+#ranks header,.rankLine,#rankTabs,#rankRows li{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#ranks header,#ranks footer,#ranks>.rankLine{padding:6px 16px}
+#ranks h2{font-size:22px;margin:0}
+#ranks button{background:none;font-weight:700;min-height:42px;min-width:42px;border-radius:8px}
+#rankTabs{margin:0 14px;gap:3px;background:#080e14;padding:3px;border-radius:10px}
+#rankTabs button{flex:1;font-size:13px;padding:4px}
+#rankTabs [aria-pressed=true],#ranks #rankSave{background:var(--orange);color:var(--ink)}
+#rankClose,#rankRefresh{font-size:24px}
+#ranks small,#rankMsg{font-size:13px;color:#b7c4ce;line-height:1.35}
+#rankMsg{text-align:center;margin:20px}
+#rankMine{background:#153637;padding:10px 16px;color:#77e9d8;font-size:14px;font-weight:700}
+#rankScroll{overflow:auto;flex:1;min-height:102px;overscroll-behavior:contain}
+#rankRows{margin:0;padding:0 16px;font-variant-numeric:tabular-nums}
+#rankRows li{min-height:46px;padding:7px;border-bottom:1px solid #ffffff18}
+#rankRows b{width:36px;color:#aab8c3}
+#rankRows li:nth-child(-n+3) b{color:var(--gold)}
+#rankRows span{flex:1;overflow-wrap:anywhere}
+#rankRows .mine{color:#62decb;background:#143031}
+#ranks footer{border-top:1px solid #ffffff22;padding-bottom:12px;background:#18222d}
+#rankName{border:1px solid #ffffff45;color:white;background:#10171f;border-radius:8px;padding:10px;min-width:0;flex:1;font-size:16px;user-select:text}
+#rankJoin label{font-size:14px;font-weight:700}
+#rankJoin .rankLine{margin:6px 0}
+#rankSave{padding:0 12px}
+#rankOptOut{color:#ffb999;font-size:13px}
+#rankSync:not(:empty){display:block;color:var(--gold);margin:4px 0}
+@media(max-height:520px){
+  #ranks{width:min(700px,94vw)}
+  #ranks[open]{display:grid;grid-template-columns:43% 57%;grid-template-rows:auto auto auto 1fr}
+  #ranks header,#rankTabs,#ranks>.rankLine,#ranks footer{grid-column:1}
+  #rankMine{grid-area:1/2}#rankScroll{grid-area:2/2/5/3}#rankMine[hidden]+#rankScroll{grid-row:1/5}
+  #ranks header,#ranks footer,#ranks>.rankLine{padding:3px 10px}
+  #ranks small{font-size:11px}#rankTabs{margin:0 7px}
+}
 </style>
 </head>
 <body>
@@ -264,7 +305,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <div class="seg" id="seg"><button data-cam="1">Phòng thật (camera)</button><button data-cam="0">Phòng ảo</button></div>
     <button class="big" id="play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg>Bắt đầu chơi</button>
     <button class="day" id="playDay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6M18 6h4q0 6-5 6M12 15v5M7 21h10"/></svg><span>Thử thách hôm nay<small id="dayTxt"></small></span><b id="dayBest"></b></button>
-    <div class="row"><button class="plain" id="openGuns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v6h-8l-2 3H8l-1 5H3l2-8H3zM8 12h5M15 6V4h4v2"/></svg>Kho súng</button><button class="plain" id="openSet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M9 3v6m6 6v6M3 12h12m4 0h2M17 9v6"/></svg>Cài đặt</button></div>
+    <div class="row"><button class="plain" id="openGuns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v6h-8l-2 3H8l-1 5H3l2-8H3zM8 12h5M15 6V4h4v2"/></svg>Kho súng</button><button class="plain" id="openRanks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21V11h6v10m0 0V4h8v17m0 0v-7h6v7z"/></svg>Xếp hạng</button><button class="plain" id="openSet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M9 3v6m6 6v6M3 12h12m4 0h2M17 9v6"/></svg>Cài đặt</button></div>
     <p class="note">Đứng yên, chỉ xoay người. Có chớp sáng; dừng lại nếu chóng mặt. Hình camera không được ghi hay gửi đi.</p>
   </div></section>
 
@@ -293,7 +334,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     </dl>
     <button class="big" id="again">Chơi lại</button>
     <button class="plain" id="share">Thách bạn bè</button>
-    <div class="row"><button class="plain" id="home">Màn hình đầu</button></div>
+    <div class="row"><button class="plain" id="resultRanks">Xếp hạng</button><button class="plain" id="home">Màn hình đầu</button></div>
   </div></section>
 
   <section class="screen" id="paused" hidden><div class="stack">
@@ -319,6 +360,25 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <button class="big" id="closeSet" style="margin-top:22px">Xong</button>
   </div></section>
 </main>
+<dialog id="ranks" aria-labelledby="rankTitle">
+  <header><h2 id="rankTitle"></h2><button id="rankClose" autofocus>×</button></header>
+  <div id="rankTabs"><button data-board="today"></button><button data-board="all"></button><button data-board="challenge"></button></div>
+  <div class="rankLine"><small id="rankRule"></small><button id="rankRefresh">↻</button></div>
+  <div id="rankMine" hidden></div>
+  <div id="rankScroll">
+    <p id="rankMsg" role="status"></p>
+    <ol id="rankRows"></ol>
+  </div>
+  <footer>
+    <div id="rankIdentity" class="rankLine"><b id="rankUser"></b><button id="rankOptOut"></button></div>
+    <form id="rankJoin">
+      <label for="rankName" id="rankLabel"></label>
+      <div class="rankLine"><input id="rankName" maxlength="18" minlength="2" autocomplete="off" required><button id="rankSave"></button></div>
+      <small id="rankPrivacy"></small>
+    </form>
+    <small id="rankSync" role="status"></small>
+  </footer>
+</dialog>
 
 <script>
 'use strict';
@@ -337,6 +397,7 @@ const store = {
 
 /* ---------- Hai ngôn ngữ: chuỗi tiếng Việt là khóa ---------- */
 const EN = {
+  'Xếp hạng':'Rankings',
   'Rê chuột':'Move the mouse','Ngắm vào drone và giữ chuột trái':'Aim at the drone and hold the left mouse button','Nhấn Q để bật khiên':'Press Q to activate your shield',
   'Điểm':'Score',
   'Drone':'Drones','trong':'in my','phòng':'room','Máu':'Health','Khung hình trò chơi':'Game view','Tạm dừng':'Paused','Khiên':'Shield','Ngắm':'Aim','Nạp':'Load','BẮN':'FIRE','Trùm':'Boss','Bỏ qua':'Skip',
@@ -527,7 +588,7 @@ const MODS = {
   darts: { name: 'Cảm tử', desc: 'Drone lao thẳng vào bạn' }, bare: { name: 'Hỏng khiên', desc: 'Không có khiên, EMP gấp đôi' }
 };
 const MIS = [['kill','Hạ {0} drone',25],['wing','Bắn gãy {0} cánh quạt',6],['combo','Đạt chuỗi {0}',12],['boss','Hạ {0} trùm',2],['orb','Bắn vỡ {0} viên đạn',15],['wave','Tới đợt {0}',5],['eye','Kết liễu {0} drone bằng phát trúng mắt',10]];
-const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); // theo ngày trên máy người chơi
+const dayNum = (d = new Date()) => Math.floor((d.getTime() + 7*3600000) / 86400000); // UTC+7 như máy chủ xếp hạng
 function daily() { const n = dayNum(), g = Object.keys(GUNS), m = Object.keys(MODS); return { n, seed: n * 7919, gun: g[n % g.length], mod: m[n % m.length] }; }
 const P = Object.assign({ xp: 0, gun: 'pistol', skin: 'base', day: 0, m: {}, got: [], dayBest: 0, streak: 0, lastDaily: 0 }, store.get('dtp-me', {}));
 const save = () => store.set('dtp-me', P);
@@ -1127,7 +1188,9 @@ function endGame(quit) {
   set('unlock', won.length ? t('Mở khóa: {0}', won.join(', ')) : '');
   set('sWave', '' + G.wave); set('sKill', '' + G.kills); set('sCombo', '' + G.bestCombo);
   set('sAcc', (G.shots ? Math.round(G.hits / G.shots * 100) : 0) + '%');
-  show('over'); $('over').scrollTop = 0; card = null; setTimeout(makeCard, 350);
+  show('over');
+  window.rankings?.finish(G);
+  $('over').scrollTop = 0; card = null; setTimeout(makeCard, 350);
 }
 /* ---------- Thách bạn bè: ảnh kết quả + link ---------- */
 let card = null;
@@ -1186,6 +1249,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
+<script src="leaderboards.js" defer onerror="document.getElementById('openRanks').hidden=document.getElementById('resultRanks').hidden=true"></script>
 <script type="module" src="gfx.js?v=3" onerror="window.GFXfail = true"></script>
 </body>
 </html>
