@@ -266,6 +266,10 @@ input[type=range]{width:120px;accent-color:var(--orange)}
   #ranks header,#ranks footer,#ranks>.rankLine{padding:3px 10px}
   #ranks small{font-size:11px}#rankTabs{margin:0 7px}
 }
+#soundMix{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:2px solid var(--ink2);font-weight:700}
+#soundMix #volume{width:100%;min-width:0;height:42px;margin:0;touch-action:pan-y}
+#volValue{color:var(--orange);text-align:right;font-variant-numeric:tabular-nums}
+#previewSound{font-size:14px;min-height:44px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -351,6 +355,11 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <button class="opt" role="switch" data-k="auto"><span>Tự động bắn<small>Bắn khi drone hoặc đạn nằm trong tâm</small></span><span class="sw"></span></button>
     <button class="opt" role="switch" data-k="left"><span>Thuận tay trái<small>Đổi nút BẮN sang bên trái</small></span><span class="sw"></span></button>
     <button class="opt" role="switch" data-k="sound"><span>Âm thanh</span><span class="sw"></span></button>
+    <div id="soundMix">
+      <label for="volume">Âm lượng</label><output id="volValue" for="volume"></output>
+      <input id="volume" type="range" min="0" max="100" step="5">
+      <button class="plain" id="previewSound" type="button">Nghe thử súng</button>
+    </div>
     <button class="opt" role="switch" data-k="calm"><span>Giảm hiệu ứng<small>Bớt rung hình, chớp sáng và mảnh vỡ</small></span><span class="sw"></span></button>
     <button class="opt" role="switch" data-k="tut"><span>Hướng dẫn ở ván sau</span><span class="sw"></span></button>
     <label class="opt"><span>Độ nhạy góc nhìn</span><input type="range" id="sens" min="0.5" max="2.5" step="0.1"></label>
@@ -405,7 +414,7 @@ const EN = {
   'Đứng yên, chỉ xoay người. Có chớp sáng; dừng lại nếu chóng mặt. Hình camera không được ghi hay gửi đi.':'Stand still and turn your body. Contains flashing lights; stop if you feel dizzy. Camera video is never recorded or sent.',
   'Nhiệm vụ hôm nay':"Today's missions",'Chọn một nâng cấp':'Pick an upgrade','Hết máu!':'You are down!','Tới đợt':'Wave reached','Drone hạ được':'Drones destroyed','Bắn trúng':'Accuracy','Chuỗi dài nhất':'Best streak',
   'Chơi lại':'Play again','Thách bạn bè':'Challenge friends','Màn hình đầu':'Home','Nhìn quanh trước khi chơi tiếp.':'Look around before you continue.','Chơi tiếp':'Resume','Đặt hướng đang nhìn làm phía trước':'Make this direction the front','Kết thúc ván':'End game',
-  'Tự động bắn':'Auto-fire','Bắn khi drone hoặc đạn nằm trong tâm':'Shoots when a drone or bolt is in the crosshair','Thuận tay trái':'Left-handed','Đổi nút BẮN sang bên trái':'Moves FIRE to the left side','Âm thanh':'Sound','Giảm hiệu ứng':'Reduce effects','Bớt rung hình, chớp sáng và mảnh vỡ':'Less shake, flashing and debris','Hướng dẫn ở ván sau':'Tutorial next game','Độ nhạy góc nhìn':'Look sensitivity','Ngôn ngữ / Language':'Language / Ngôn ngữ',
+  'Tự động bắn':'Auto-fire','Bắn khi drone hoặc đạn nằm trong tâm':'Shoots when a drone or bolt is in the crosshair','Thuận tay trái':'Left-handed','Đổi nút BẮN sang bên trái':'Moves FIRE to the left side','Âm thanh':'Sound','Âm lượng':'Volume','Nghe thử súng':'Test weapon','Giảm hiệu ứng':'Reduce effects','Bớt rung hình, chớp sáng và mảnh vỡ':'Less shake, flashing and debris','Hướng dẫn ở ván sau':'Tutorial next game','Độ nhạy góc nhìn':'Look sensitivity','Ngôn ngữ / Language':'Language / Ngôn ngữ',
   'Chơi toàn màn hình trên iPhone':'Play full screen on iPhone','Trong Safari, bấm Chia sẻ (iOS mới: nằm trong menu ở thanh địa chỉ), chọn Thêm vào MH chính, rồi mở game từ biểu tượng vừa tạo.':'In Safari tap Share (newer iOS: inside the address bar menu), choose Add to Home Screen, then open the game from the new icon.',
   'Phím trên máy tính':'Keyboard controls','Rê chuột để xoay. Chuột trái hoặc Space để bắn, chuột phải hoặc Shift để ngắm. R nạp đạn, Q khiên, E dùng EMP, P hoặc Esc tạm dừng.':'Move the mouse to look. Left click or Space to fire, right click or Shift to aim. R reloads, Q shields, E uses EMP, P or Esc pauses.',
   'Trùm xuất hiện!':'Boss incoming!','Đợt {0}':'Wave {0}','Đợt {0}, còn {1} drone':'Wave {0}, {1} left','Hướng dẫn':'Tutorial','Chuẩn bị':'Get ready','Chuỗi {0}':'Streak {0}','nạp':'load','Đang bật':'Active','Hỏng':'Broken','Hạ được trùm!':'Boss destroyed!','Sạch bóng drone':'Wave cleared',
@@ -434,13 +443,19 @@ if (lang === 'en') {
 }
 
 /* ---------- Cài đặt ---------- */
-const opt = Object.assign({ auto: false, left: false, sound: true, tut: true, sens: 1, cam: matchMedia('(pointer: coarse)').matches && !!navigator.mediaDevices,
+const opt = Object.assign({ auto: false, left: false, sound: true, volume: 80, tut: true, sens: 1, cam: matchMedia('(pointer: coarse)').matches && !!navigator.mediaDevices,
   calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, store.get('dtp-set', {}));
 function applyOpt() {
   document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-checked', !!opt[b.dataset.k]));
+  $('soundMix').hidden = !opt.sound;
+  $('volume').value = opt.volume; $('volValue').textContent = opt.volume+'%';
   $('sens').value = opt.sens; $('hud').classList.toggle('lefty', opt.left); store.set('dtp-set', opt);
 }
-document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opt[b.dataset.k] = !opt[b.dataset.k]; applyOpt(); });
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opt[b.dataset.k] = !opt[b.dataset.k]; applyOpt();
+  if (b.dataset.k === 'sound') {
+    if (opt.sound) audio(); else silenceClips();
+    mixVolume();
+  } });
 $('sens').oninput = e => { opt.sens = +e.target.value; store.set('dtp-set', opt); };
 applyOpt();
 
@@ -540,11 +555,88 @@ const onScreen = q => q.z > 0 && q.x > 0 && q.x < W && q.y > 0 && q.y < H;
 const polar = (yaw, pitch, d) => [Math.sin(yaw)*Math.cos(pitch)*d, Math.cos(yaw)*Math.cos(pitch)*d, Math.sin(pitch)*d];
 
 /* ---------- Âm thanh ---------- */
-let ac = null;
-function audio() {
-  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
-  if (ac && ac.state === 'suspended') ac.resume();
+let ac = null, master = null, output = null, noiseBuf = null;
+let bank = null, loading = null;
+// Các đoạn mono dùng chung một lần tải và giải mã. [giây bắt đầu, độ dài, mức, số tiếng chồng tối đa]
+const clips = {
+  pistol:[0,.348,.52,3], smg:[.44779,.189,.33,3], shotgun:[.73662,.918,.77,2],
+  rail:[1.75433,1.008,.75,2], hit:[2.86208,.258,.53,2], boom:[3.21983,1.181,.44,3],
+  mag:[4.50054,.438,.67,1], bolt:[5.03846,.206,.85,1],
+  shield:[5.34413,1.492,.43,1], emp:[6.93596,1.514,.53,1]
+};
+const voices = new Set();
+function mixVolume() {
+  if (output) output.gain.setTargetAtTime(opt.sound ? opt.volume/100 : 0, ac.currentTime, .008);
 }
+function audio() {
+  if (!opt.sound) return;
+  try {
+    if (!ac) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      ac = new C({latencyHint:'interactive'});
+      master = ac.createDynamicsCompressor();
+      master.threshold.value = -14; master.ratio.value = 5;
+      master.attack.value = .003; master.release.value = .14;
+      output = ac.createGain(); output.gain.value = opt.volume/100;
+      master.connect(output).connect(ac.destination);
+    }
+    if (ac.state !== 'running') ac.resume().catch(()=>{});
+    if (!loading) {
+      loading = fetch('sfx.wav?v=1').then(r=>{
+        if (!r.ok) throw Error('sfx');
+        return r.arrayBuffer();
+      }).then(bytes=>ac.decodeAudioData(bytes)).then(buffer=>{ bank = buffer; })
+        .catch(()=>{ loading = null; });
+    }
+    return loading;
+  } catch { return null; }
+}
+function silenceClips() {
+  if (!ac) return;
+  for (const v of voices) {
+    v.gain.gain.setTargetAtTime(0,ac.currentTime,.004);
+    v.source.stop(ac.currentTime+.024);
+  }
+  voices.clear();
+}
+function playClip(id, at=null, rate=1, level=1, delay=0) {
+  if (!opt.sound || !ac || !opt.volume) return true;
+  if (!bank) return false; // dùng hiệu ứng cũ nếu chưa tải xong hoặc mất mạng
+  const [offset,length,volume,limit] = clips[id], now = ac.currentTime;
+  const peers = [...voices].filter(v=>v.id===id);
+  // Một phát shotgun hoặc EMP có thể phá nhiều drone trong cùng một khung hình.
+  if ((id==='hit' || id==='boom') && peers.some(v=>now-v.when<.036 && v.level>=level)) return true;
+  if (peers.length>=limit) {
+    const first = peers[0];
+    first.gain.gain.setTargetAtTime(0,now,.004);
+    first.source.stop(now+.02); voices.delete(first);
+  }
+  const source = ac.createBufferSource(), gain = ac.createGain();
+  source.buffer = bank; source.playbackRate.value = rate;
+  gain.gain.value = volume*level;
+  let node = source.connect(gain);
+  if (at && ac.createStereoPanner) {
+    const pan = ac.createStereoPanner();
+    pan.pan.value = .82*clamp(dot(at,view.r)/(Math.hypot(...at)||1),-1,1);
+    node = node.connect(pan);
+  }
+  node.connect(master);
+  const v = {id,source,gain,when:now+delay,level};
+  voices.add(v);
+  source.onended = ()=>voices.delete(v);
+  source.start(v.when,offset,length);
+  return true;
+}
+$('volume').oninput = e=>{
+  opt.volume = +e.target.value;
+  $('volValue').textContent = opt.volume+'%';
+  mixVolume(); store.set('dtp-set',opt);
+};
+$('previewSound').onclick = async ()=>{
+  await audio();
+  if (mode==='set' && opt.sound) gunSound(setFrom==='pause' && G ? G.gid : P.gun);
+};
 function beep(f0, f1, t, type = 'square', vol = .06, at = null, delay = 0) { // at: vị trí nguồn, để phát lệch trái/phải
   if (!ac || !opt.sound) return;
   const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + delay;
@@ -552,19 +644,18 @@ function beep(f0, f1, t, type = 'square', vol = .06, at = null, delay = 0) { // 
   g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.0001, n + t);
   let tail = o.connect(g);
   if (at && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(dot(at, view.r) / (Math.hypot(...at) || 1), -1, 1); tail = tail.connect(p); }
-  tail.connect(out()); o.start(n); o.stop(n + t);
+  tail.connect(master); o.start(n); o.stop(n + t);
 }
-let master = null, noiseBuf = null;
-function out() { if (!master) { master = ac.createDynamicsCompressor(); master.threshold.value = -16; master.ratio.value = 6; master.connect(ac.destination); } return master; }
 function noise(t, f0, f1, vol, at = null, type = 'lowpass', delay = 0, q = .8) { // tiếng nổ, tiếng súng: nhiễu trắng qua bộ lọc
   if (!ac || !opt.sound) return;
   if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), n = ac.currentTime + delay; s.buffer = noiseBuf; f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + t); g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.0001, n + t);
   let o = s.connect(f).connect(g); if (at && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(dot(at, view.r) / (Math.hypot(...at) || 1), -1, 1); o = o.connect(p); }
-  o.connect(out()); s.start(n, Math.random() * .4); s.stop(n + t);
+  o.connect(master); s.start(n, Math.random() * .4); s.stop(n + t);
 }
 function gunSound(id) { // mỗi súng một giọng: tiếng đanh, thân trầm, đuôi vang
+  if (playClip(id,null,rnd(.974,1.026))) return;
   const v = rnd(.94, 1.06);
   if (id === 'smg') { noise(.07, 5200*v, 700, .3); beep(260*v, 70, .06, 'square', .06); }
   else if (id === 'shotgun') { noise(.42, 3800*v, 120, .75); beep(150*v, 34, .3, 'sine', .4); noise(.06, 2600, 1500, .2, null, 'bandpass', .3, 4); }
@@ -572,7 +663,9 @@ function gunSound(id) { // mỗi súng một giọng: tiếng đanh, thân trầ
   else { noise(.13, 5200*v, 420, .42); beep(190*v, 48, .11, 'triangle', .28); beep(1500*v, 260, .07, 'sawtooth', .03); }
 }
 const click = (d = 0, f = 2600) => noise(.035, f, f * .6, .3, null, 'bandpass', d, 5);
-const blast = (at, big) => { noise(big ? 1.6 : .7, big ? 1800 : 2600, 60, big ? .95 : .6, at); beep(big ? 90 : 130, 28, big ? .9 : .4, 'sine', big ? .5 : .32, at); noise(.35, 5200, 2400, .1, at, 'bandpass', .1, 1.5); };
+const blast = (at, big) => {
+  if (playClip('boom',at,big ? .78 : rnd(.98,1.12),big ? 1.45 : 1)) return;
+  noise(big ? 1.6 : .7, big ? 1800 : 2600, 60, big ? .95 : .6, at); beep(big ? 90 : 130, 28, big ? .9 : .4, 'sine', big ? .5 : .32, at); noise(.35, 5200, 2400, .1, at, 'bandpass', .1, 1.5); };
 const buzz = ms => { if (navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(ms); };
 
 /* ---------- Súng, cấp độ, thử thách ngày ---------- */
@@ -611,7 +704,7 @@ let G = null, mode = 'start', hold = 0; // hold: đếm ngược 3-2-1
 const keys = { fire: false, aim: false };
 let asDaily = false, starting = false;
 function newGame() {
-  zoom = 1;
+  silenceClips(); zoom = 1;
   today(); const D = asDaily ? daily() : null, gid = D ? D.gun : (level() >= GUNS[P.gun].lvl ? P.gun : 'pistol'), gun = GUNS[gid], mod = D ? D.mod : '';
   if (window.GFX) GFX.setGun(gid, P.skin);
   if (window.GFX) GFX.clear();
@@ -694,7 +787,12 @@ function fire() {
 }
 function startReload() {
   if (mode !== 'play' || hold > 0 || G.reload > 0 || G.ammo >= G.up.mag) return;
-  G.reload = G.up.reload; click(0, 1700); click(G.reload * .55, 2300); click(G.reload * .8, 3200);
+  G.reload = G.up.reload;
+  if (playClip('mag',null,clamp(.8/G.reload,1,1.8))) {
+    playClip('bolt',null,1,1,Math.max(.04,G.reload-.15));
+  } else {
+    click(0, 1700); click(G.reload * .55, 2300); click(G.reload * .8, 3200);
+  }
 }
 const mult = () => Math.min(5, 1 + Math.floor(G.combo / 3));
 function mark(type) { G.fx = G.fx.filter(f => f.k !== 'mark'); G.fx.push({ k: 'mark', type, t: 0, life: type === 'kill' ? .32 : .12 }); }
@@ -720,11 +818,13 @@ function hurtDrone(d, n, crit, part = 'core') {
     if (G.multi > 1) medal(t(['Hạ đôi', 'Hạ ba', 'Tứ sát', 'Quét sạch!'][Math.min(G.multi, 5) - 2])); else if (crit) medal(t('Trúng mắt'));
     stat('kill', 1); stat('combo', G.combo, true); if (boss) stat('boss', 1); if (crit) stat('eye', 1);
     const n0 = 520 * Math.pow(1.06, Math.min(G.combo, 14));
-    beep(n0, n0, .09, 'triangle', .1); beep(n0 * 1.5, n0 * 1.5, .16, 'triangle', .1, null, .07); buzz(35);
+    beep(n0, n0, .09, 'triangle', .052); beep(n0 * 1.5, n0 * 1.5, .16, 'triangle', .05, null, .07); buzz(35);
   } else {
     mark(crit ? 'crit' : 'hit'); if (part === 'core' && window.GFX) GFX.hit(p, crit);
     if (crit) G.fx.push({ k: 'num', p, t: 0, life: .5, txt: Math.round(n) + '!' });
-    noise(.05, crit ? 4200 : 2600, 900, .16, null, 'bandpass', 0, 3); beep(crit ? 1500 : 1050, crit ? 2100 : 1050, .045, 'triangle', .05);
+    if (!playClip('hit',p,crit ? 1.23 : rnd(.93,1.04),crit ? 1.15 : .75)) {
+      noise(.05, crit ? 4200 : 2600, 900, .16, null, 'bandpass', 0, 3); beep(crit ? 1500 : 1050, crit ? 2100 : 1050, .045, 'triangle', .05);
+    }
     if (d.hp < d.max * .35) burst(p, INK, 2);
   }
   if (foe.score && !G.beat1 && G.score > foe.score && (!foe.daily || G.daily)) { G.beat1 = true; medal(t('Vượt mặt bạn bè!')); beep(660, 1320, .4, 'triangle', .12); }
@@ -736,13 +836,13 @@ function burst(p, color, n) {
 }
 function useEmp() {
   if (mode !== 'play' || hold > 0 || G.emp < 1) return;
-  G.emp--; G.fx.push({ k: 'ring', t: 0, life: .5 }); beep(80, 700, .4, 'triangle', .12); buzz(60);
+  G.emp--; G.fx.push({ k: 'ring', t: 0, life: .5 }); if (!playClip('emp')) beep(80, 700, .4, 'triangle', .12); buzz(60);
   for (const o of G.orbs) if (project(o.p).z > 0) o.dead = o.shot = true;
   for (const d of [...G.drones]) if (onScreen(project(posOf(d)))) hurtDrone(d, 45);
 }
 function useShield() {
   if (mode !== 'play' || hold > 0 || G.shieldCd > 0 || (G.mod === 'bare' && G.tut < 0)) return;
-  G.shield = G.up.shield; G.shieldCd = G.up.cd; beep(300, 600, .3, 'sine', .1);
+  G.shield = G.up.shield; G.shieldCd = G.up.cd; if (!playClip('shield')) beep(300, 600, .3, 'sine', .1);
   if (G.tut === 3) tutStep(4);
 }
 function damage(n, src) {
@@ -843,7 +943,7 @@ function update(dt) {
     if (d.kind === 'scout' && G.wave >= 4 && aimed && aimed.o === d && (d.eye += dt) > .4) { d.eye = -1.4; d.dash = .32; if (Math.random() < .5) d.vy *= -1; noise(.25, 700, 2400, .1, posOf(d), 'bandpass', 0, 2); } // bị ngắm lâu thì né
     if (Math.abs(d.yaw - baseYaw) > d.spread) d.vy = -Math.sign(d.yaw - baseYaw) * Math.abs(d.vy);
     const before = d.shot; d.shot -= dt;
-    if (before > .7 && d.shot <= .7) beep(700, 900, .1, 'sine', .035, posOf(d)); // báo sắp bắn
+    if (before > .7 && d.shot <= .7) beep(700, 900, .1, 'sine', .08, posOf(d)); // báo sắp bắn
     if (d.kind === 'dart') { // cảm tử: lao thẳng vào người chơi
       if (d.shot <= 0 && !d.dive) { d.dive = true; beep(300, 1500, 1.1, 'sawtooth', .05, posOf(d)); }
       if (d.dive) { d.d -= (2.3 + G.wave * .06) * dt; d.pitch *= Math.exp(-dt); d.vy = 0; if (d.d < .65) { d.dead = true; const p = posOf(d); burst(p, RED, 4); blast(p); damage(14, p); if (mode !== 'play') return; } }
@@ -1132,7 +1232,7 @@ function misScreen() {
 $('openGuns').onclick = () => show('guns'); $('openMis').onclick = () => show('mis'); $('closeGuns').onclick = $('closeMis').onclick = () => show('start');
 set('langN', lang === 'en' ? 'English' : 'Tiếng Việt'); $('lang').onclick = () => { store.set('dtp-lang', lang === 'en' ? 'vi' : 'en'); location.reload(); };
 let setFrom = 'start';
-const openSet = () => { setFrom = mode; show('set'); };
+const openSet = () => { audio(); setFrom = mode; show('set'); };
 for (const id of ['openSet', 'openSet2']) $(id).onclick = openSet;
 $('closeSet').onclick = () => show(setFrom);
 show('start');
@@ -1188,6 +1288,7 @@ function endGame(quit) {
   set('unlock', won.length ? t('Mở khóa: {0}', won.join(', ')) : '');
   set('sWave', '' + G.wave); set('sKill', '' + G.kills); set('sCombo', '' + G.bestCombo);
   set('sAcc', (G.shots ? Math.round(G.hits / G.shots * 100) : 0) + '%');
+  silenceClips();
   show('over');
   window.rankings?.finish(G);
   $('over').scrollTop = 0; card = null; setTimeout(makeCard, 350);
@@ -1213,7 +1314,7 @@ $('share').onclick = async () => {
   } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); note(t('Đã chép link thách đấu')); } catch { note(t('Không chép được link')); }
 };
-const pause = () => { if (mode === 'play') show('pause'); };
+const pause = () => { if (mode === 'play') { silenceClips(); show('pause'); } };
 const resume = () => { goFull(); audio(); keepAwake(); if (G.tut < 0) hold = 3; show('play'); };
 $('play').onclick = () => begin(opt.cam);
 $('playDay').onclick = () => begin(opt.cam, true);

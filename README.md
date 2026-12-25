@@ -45,3 +45,9 @@ Sau khi sửa `src/gfx.js`, đóng gói lại thành `gfx.js` (cần Node):
 npm install --no-save three@0.188.0 esbuild
 npx esbuild src/gfx.js --bundle --minify --format=esm --target=es2021 --outfile=gfx.js
 ```
+
+## Âm thanh
+
+Trong Cài đặt, chỉnh âm lượng hoặc bấm Nghe thử súng để nghe vũ khí đang dùng. Trình duyệt lưu mức âm lượng trên máy.
+
+Tệp `sfx.wav` chứa 10 đoạn hiệu ứng tạo bằng Sound, đã cắt, cân mức và ghép thành một tệp mono 24 kHz. Các mốc thời gian nằm trong `clips` ở `index.html`. Khi thay tệp, cập nhật mốc tương ứng và tăng phiên bản URL để tránh bộ nhớ đệm cũ. Nếu trình duyệt chưa tải hoặc giải mã được tệp, game dùng hiệu ứng Web Audio có sẵn.
