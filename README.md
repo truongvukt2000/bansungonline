@@ -20,19 +20,29 @@ Cấp, nhiệm vụ và kỷ lục cá nhân lưu trên máy. Chọn **Xếp h�
 
 ## Chơi cùng bạn
 
-1. Chọn phòng ảo hoặc camera ở màn hình chính. Mỗi người chọn độc lập. Chỉ ngắm drone ảo trên màn hình.
+1. Với Thi điểm, PvP Online và Co-op, mỗi người chọn phòng ảo hoặc camera độc lập và chỉ ngắm drone ảo. PvP AR 1vs1 cần camera sau trên cả hai máy.
 2. Vào **Chơi cùng bạn**, điền biệt danh. Một người chọn chế độ, bấm **Tạo phòng** và chia sẻ mã 10 ký tự.
 3. Người còn lại điền mã, bấm **Vào phòng** rồi **Sẵn sàng**. Chủ phòng bấm **Bắt đầu trận** khi mọi người đã sẵn sàng.
 
-Phòng 2–4 người, có đếm ngược 3 giây. Mỗi trận tối đa 90 giây. Tất cả dùng súng ngắn, bắn thủ công, không nâng cấp, không EMP và không tính XP, nhiệm vụ hay điểm xếp hạng chơi đơn.
+Phòng 2–4 người (riêng AR chỉ 2 người), có đếm ngược 3 giây. Mỗi trận tối đa 90 giây. Tất cả dùng súng ngắn, bắn thủ công, không nâng cấp, không EMP và không tính XP, nhiệm vụ hay điểm xếp hạng chơi đơn.
 
 - **Thi điểm** có 15 đợt, mỗi đợt 6 giây. Mỗi người có cùng đội hình mục tiêu riêng và được nạp đầy đạn đầu đợt. Trúng được 10 điểm, phát kết liễu được 100 điểm.
-- **Đối kháng PvP** có drone đại diện cho mỗi người chơi. Xoay hướng nhìn để điều khiển chuyển động ngang của drone mình, bắn vào drone có tên đối thủ. Khiên kéo dài 1,8 giây và hồi sau 10 giây. Hạ đối thủ được 1 điểm. Hồi sinh sau 3 giây và được bảo vệ 1 giây.
+- **PvP Online** có drone đại diện cho mỗi người chơi. Xoay hướng nhìn để điều khiển chuyển động ngang của drone mình, bắn vào drone có tên đối thủ. Khiên kéo dài 1,8 giây và hồi sau 10 giây. Hạ đối thủ được 1 điểm. Hồi sinh sau 3 giây và được bảo vệ 1 giây.
 - **Hợp tác Co-op** có 6 đợt, mỗi đợt tối đa 12 giây. Cả đội chia sẻ mục tiêu và 100 máu căn cứ. Mỗi drone còn lại khi hết đợt gây 20 sát thương. Muốn thắng phải giữ căn cứ còn máu và hạ hết đợt cuối có trùm.
 
 Phòng dùng Supabase Realtime Broadcast. Chủ phòng tính thời gian, điểm, sát thương và gửi trạng thái cho khách. Các máy dựng hình riêng theo góc nhìn của mình, không truyền hình camera. Mã phòng là cách vào kênh công khai, chỉ chia sẻ với người quen. Phòng không có máy chủ chống gian lận độc lập. Mở menu tạm dừng không dừng trận. Giữ tab chủ phòng hoạt động. Phòng đóng nếu chủ phòng rời đi, mất kết nối quá lâu hoặc chỉ còn 1 người.
 
+### PvP AR 1vs1
+
+- Hai người đứng yên ở hai vị trí trong khu vực riêng, đủ sáng, không có người ngoài. Dùng Safari hoặc Chrome cập nhật và mở game qua HTTPS trên cả hai điện thoại.
+- Chủ phòng chọn **PvP AR 1vs1**, tạo phòng và chia sẻ mã. Khách vào phòng bằng mã. Cả hai đọc và đánh dấu đồng ý. Khách bấm **Bật camera và sẵn sàng**, sau đó chủ phòng bấm **Bật camera và bắt đầu**. Cho phép camera sau trên từng máy. Lần đầu mỗi máy tải khoảng 20 MB dữ liệu AI.
+- Giữ điện thoại sao cho thấy rõ cả vai và hông của bạn chơi. Khi tâm ở trong khung thân màu cam, bấm **Bắn**. Mỗi phát trúng mất 12 trong 100 HP. Khung xanh dương báo khiên. Hạ đối thủ được 1 điểm. Khiên và hồi sinh giống PvP Online.
+- Game chỉ tính trúng khi phát hiện một người đủ rõ. Nếu có người khác vào khu vực chơi, dừng trận. AI có thể bỏ sót người, nhận nhầm ảnh hoặc hình trên màn hình và không xác minh danh tính. Nên dùng PvP Online khi chơi từ xa.
+- MediaPipe xử lý hình ảnh trên từng máy. Game không ghi video, không gửi ảnh hoặc tọa độ cơ thể qua mạng. MediaPipe có thể gửi số liệu sử dụng và hiệu năng cho Google theo [thông báo của thư viện](vendor/pose-1.5/NOTICE). Rời phòng hoặc kết thúc trận sẽ tắt camera.
+
 ### Bảo trì multiplayer
+
+AR dùng [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js), gói @mediapipe/tasks-vision 1.5.0 và [mô hình Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) trong vendor/pose-1.5. Giữ nguyên LICENSE và NOTICE. Chạy **node --test tests/ar-camera.test.mjs** để kiểm tra vùng trúng khi đổi hướng và phóng to.
 
 Không cần SQL hoặc Supabase Auth mới. Nếu triển khai trên dự án khác, cấu hình URL và khóa publishable trong cả rooms.js và leaderboards.js. Dự án cần cho phép kênh Realtime công khai. Để đóng gói lại thư viện trong vendor, chạy:
 

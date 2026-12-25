@@ -4,13 +4,16 @@
   const url = 'wss://xeobwenvyrbtyjxwqtgo.supabase.co/realtime/v1';
   const apiKey = 'sb_publishable_1xrRIYR31e9CK_EQ8hXAgQ_eRTh1nz_';
   const tr = (vi,en)=>lang==='en'?en:vi;
-  const names = {race:tr('Thi điểm','Score race'),pvp:tr('Đối kháng PvP','PvP duel'),coop:tr('Hợp tác Co-op','Co-op')};
+  const names = {race:tr('Thi điểm','Score race'),pvp:'PvP Online',ar:'PvP AR 1vs1',coop:tr('Hợp tác Co-op','Co-op')};
+  const duel=kind=>kind==='pvp'||kind==='ar';
+  const capacity=kind=>kind==='ar'?2:4;
   const rules = {
+    ar:tr('Hai người cùng phòng, đứng yên ở hai vị trí an toàn. Chỉ hướng camera vào bạn chơi đã đồng ý. Đưa vùng thân trong khung vào tâm rồi bấm BẮN. Không tính điểm vùng đầu.','Two players in the same space. Stay in safe, fixed positions. Frame only your consenting opponent. Center the marked torso and press FIRE. Head shots never score.'),
     race:tr('Cùng đội hình, mỗi người có mục tiêu riêng. Bắn hạ càng nhiều càng tốt trước khi drone đổi vị trí mỗi 6 giây.','Identical, separate targets. Score as much as possible before drones reset every 6 seconds.'),
     pvp:tr('Bắn drone mang tên đối thủ. Xoay góc nhìn để di chuyển drone của bạn. Dùng khiên để đỡ đạn. Hạ đối thủ được 1 điểm. Hồi sinh sau 3 giây.','Shoot rival drones. Turn to steer your own drone. Shield to block shots. One point per kill. Respawn after 3 seconds.'),
     coop:tr('Cùng bảo vệ căn cứ qua 6 đợt. Sau 12 giây, mỗi drone còn sống gây 20 sát thương. Hạ trùm ở đợt cuối để thắng.','Defend the base for 6 waves. Each drone left after 12 seconds deals 20 damage. Destroy the final boss to win.')
   };
-  const rule = kind => tr('2–4 người · 90 giây · Súng ngắn. ','2–4 players · 90s · Pistol. ')+rules[kind];
+  const rule = kind => kind==='ar' ? '1vs1 · 90s · '+rules.ar : tr('2–4 người · 90 giây · Súng ngắn. ','2–4 players · 90s · Pistol. ')+rules[kind];
   const random = () => Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
   const valid = s => typeof s==='string' && /^[A-HJ-NP-Z2-9]{10}$/.test(s);
   const clean = name => String(name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16);
@@ -24,7 +27,11 @@
   function busy(value) {
     $('roomCreate').disabled = $('roomJoin').disabled = value;
   }
+  const consent=$('arAgree');
+  set('arNotice',tr('Tôi đồng ý dùng camera sau. Chỉ có hai người chơi trong khu vực. AI xử lý hình trên máy, không xác minh danh tính. Tôi đồng ý cho MediaPipe gửi số liệu sử dụng và hiệu năng cho Google.','I agree to use the rear camera. Only the two players are present. AI runs on this device and cannot verify identity. I consent to MediaPipe sending usage and performance metrics to Google.'));
+  consent.onchange=()=>{if(room)lobby(room);};
   function setup(note='') {
+    consent.checked=false; $('arConsent').hidden=true;
     show('rooms'); busy(false);
     $('roomSetup').hidden=false; $('roomLobby').hidden=true;
     set('roomTitle',tr('Chơi cùng bạn','Multiplayer')); set('roomExit',tr('Quay lại','Back'));
@@ -40,7 +47,7 @@
     }));
   }
   function lobby(r) {
-    if(r.playing || r.finished) return;
+    if(r.playing || r.finished || r.preparing) return;
     const s=r.state, ready=s.players.length>1 && s.players.slice(1).every(p=>p.ready);
     $('roomSetup').hidden=true; $('roomLobby').hidden=false;
     $('roomCopy').hidden=false; $('roomReady').hidden=false;
@@ -49,7 +56,11 @@
     set('roomRule',rule(s.kind)); list(s.players);
     set('roomExit',tr('Rời phòng','Leave room'));
     set('roomReady',r.host ? tr('Bắt đầu trận','Start match') : tr('Sẵn sàng','Ready'));
-    $('roomReady').disabled=r.host && !ready;
+    const ar=s.kind==='ar';
+    $('arConsent').hidden=!ar;
+    $('roomReady').disabled=(r.host && !ready)||(ar && !consent.checked);
+    if(ar) set('roomReady',r.host?tr('Bật camera và bắt đầu','Enable camera & start'):tr('Bật camera và sẵn sàng','Enable camera & ready'));
+    if(r.arError){status(r.arError);return;}
     status(r.host ? tr('Chia sẻ mã với bạn bè. Giữ màn hình này mở khi chơi.','Share the code with friends. Keep this window active.') : tr('Bấm Sẵn sàng để vào khu vực chờ.','Press Ready to enter the arena.'));
   }
   function send(r,type,data={}) {
@@ -66,7 +77,8 @@
     }
   }
   function resetGame() {
-    $('hud').classList.remove('multi','duel');
+    $('hud').classList.remove('multi','duel','ar');
+    $('arConsent').hidden=true; $('recenter').hidden=false;
     $('mpLive').hidden=true;
     set('pauseTitle',t('Tạm dừng')); set('quit',t('Kết thúc ván'));
     $('openSet2').hidden=false;
@@ -76,6 +88,7 @@
   function leave(note='') {
     const r=room;
     if(r) {
+      r.tracker?.close();
       if(!r.finished) send(r,r.host?'close':'leave');
       disconnect(r);room=null;
     }
@@ -84,7 +97,7 @@
   }
   function finish(r) {
     if(r.finished || room!==r) return;
-    r.finished=true; r.playing=false;
+    r.finished=true; r.playing=false;r.tracker?.close();
     const s=r.state, team=s.kind==='coop', order=sorted(s.players);
     resetGame(); show('rooms'); list(order,true);
     $('roomReady').hidden=$('roomCopy').hidden=true;
@@ -105,7 +118,7 @@
     const targets = a=>Array.isArray(a)&&a.length<=6&&a.every(num);
     return s && Object.hasOwn(names,s.kind) && ['lobby','play','end'].includes(s.phase) &&
       num(s.time)&&num(s.wave)&&num(s.base)&&num(s.since)&&targets(s.targets)&&
-      Array.isArray(s.players)&&s.players.length>=1&&s.players.length<=4&&s.players.every(p=>
+      Array.isArray(s.players)&&s.players.length>=1&&s.players.length<=capacity(s.kind)&&s.players.every(p=>
         p && valid(p.id)&&p.name===clean(p.name)&&targets(p.targets)&&
         [p.score,p.hp,p.life,p.respawn,p.shield,p.nextShield,p.move].every(num));
   }
@@ -116,6 +129,7 @@
       if (m.type==='deny' && m.to===r.id) return leave(tr('Phòng đầy hoặc trận đã bắt đầu.','Full or already playing.'));
       if (m.type==='close' && r.owner) return leave(tr('Chủ phòng đã rời trận.','The host left.'));
       if (m.type!=='state' || !acceptable(m.state) || m.state.players[0].id!==m.from) return;
+      if(r.owner && r.state.kind!==m.state.kind) return;
       const me=m.state.players.find(p=>p.id===r.id);
       if (!me) {
         if (r.owner) leave(tr('Đã mất kết nối với phòng.','Lost room connection.'));
@@ -130,7 +144,7 @@
     if (m.from===r.id) return;
     let p=s.players.find(p=>p.id===m.from);
     if (!p && m.type==='join') {
-      if (s.phase!=='lobby'||s.players.length>=4) return send(r,'deny',{to:m.from});
+      if (s.phase!=='lobby'||s.players.length>=capacity(s.kind)) return send(r,'deny',{to:m.from});
       if (!clean(m.name)) return;
       p=player(m.from,clean(m.name)); s.players.push(p);
     }
@@ -187,7 +201,7 @@
   function actions(r,p,msg) {
     const s=r.state, time=now()-r.started;
     if(time<0 || time>90 || p.respawn>time) return;
-    if(s.kind==='pvp') {
+    if(duel(s.kind)) {
       if(Number.isFinite(msg.move)) p.move=clamp(msg.move,-1,1);
       if(msg.defend && time>=p.nextShield){p.shield=time+1.8;p.nextShield=time+10;}
     }
@@ -199,8 +213,8 @@
     for(const h of msg.hits.slice(0,4)) {
       if(!h || history.tokens<1) continue;
       history.tokens--;
-      const dmg=h.crit===true?20:12;
-      if(s.kind==='pvp'){
+      const dmg=s.kind!=='ar' && h.crit===true?20:12;
+      if(duel(s.kind)){
         const target=s.players.find(x=>x.id===h.id);
         if(!target||target===p||target.life!==h.life||time<target.respawn||time<target.shield) continue;
         target.hp=Math.max(0,target.hp-dmg);
@@ -216,7 +230,7 @@
   function runHost(r) {
     const s=r.state,time=now()-r.started;
     if(time<0) return;
-    if(s.kind==='pvp'){
+    if(duel(s.kind)){
       for(const p of s.players) if(!p.hp && time>=p.respawn) p.hp=100;
     } else if(s.kind==='race'){
       const wave=Math.min(15,Math.floor(time/6)+1);
@@ -250,7 +264,7 @@
       if(room!==r) return;
     }
     const active=s.phase==='play';
-    const msg={ready:!!r.ready,move:active?Math.sin(yawNow()-baseYaw):0,hits:r.hits.splice(0,4),defend:r.defend};
+    const msg={ready:!!r.ready,move:active && s.kind==='pvp'?Math.sin(yawNow()-baseYaw):0,hits:r.hits.splice(0,4),defend:r.defend};
     r.defend=false;
     if(r.host){
       if(active) {runHost(r);if(r.finished)return;actions(r,s.players[0],msg);}
@@ -261,13 +275,40 @@
   }
   async function ready() {
     const r=room;
-    if(!r || r.playing || r.finished) return;
-    $('roomReady').disabled=true; r.playing=true;
-    await begin(opt.cam);
+    if(!r || r.playing || r.finished || r.preparing) return;
+    const ar=r.state.kind==='ar';
+    if(ar && !consent.checked) return;
+    $('roomReady').disabled=true;
+    if(ar) {
+      // Do not enter a match until local camera and AI have processed a frame.
+      r.preparing=true; r.arError=''; consent.disabled=true;
+      audio(); goFull(); status(tr('Chuẩn bị camera…','Preparing camera…'));
+      try {
+        const {createTracker}=await import('./ar-camera.mjs?v=1');
+        if(room!==r || r.finished) return;
+        r.tracker=createTracker(cam,tr,message=>{if(room===r)leave(message);});
+        await r.tracker.start(message=>{if(room===r)status(message);});
+        if(room!==r || r.finished) return;
+        if(!r.connected || r.state.players.length!==2) throw Error(tr('Cần đủ hai người kết nối.','Both players must be connected.'));
+      } catch(error) {
+        r.tracker?.close(); r.tracker=null;
+        if(room!==r || r.finished) return;
+        leaveFull();r.preparing=false;
+        r.arError=error.name==='TypeError' ? tr('Không tải được AI. Kiểm tra mạng rồi thử lại.','Could not load AI. Check your network and retry.') : error.message;
+        lobby(r);return;
+      } finally { consent.disabled=false; }
+      r.preparing=false; r.playing=true;
+      asDaily=false; mouseLook=false; $('hud').classList.remove('desktop');
+      keepAwake();applyDrag();newGame();show('play');
+    } else {
+      r.playing=true;
+      await begin(opt.cam);
+    }
     if(room!==r || r.finished) {resetGame();return;}
     r.ready=true; r.lastInput=0;
     $('hud').classList.add('multi');
-    $('hud').classList.toggle('duel',r.state.kind==='pvp');
+    $('hud').classList.toggle('duel',duel(r.state.kind));
+    $('hud').classList.toggle('ar',ar); $('recenter').hidden=ar;
     $('mpLive').hidden=false;
     $('openSet2').hidden=true;
     set('pauseTitle',tr('Trận vẫn tiếp tục','Match still running'));set('quit',tr('Rời phòng','Leave room'));
@@ -286,7 +327,7 @@
     if(time<0) {hold=-time;say(''+Math.ceil(hold),1,true);return false;}
     if (hold>0){hold=0;say('',0);}
     G.t=time;
-    const pvp=s.kind==='pvp', team=s.kind==='coop', list=[];
+    const pvp=duel(s.kind), team=s.kind==='coop', list=[];
     const local = time-s.since;
     if(r.wave!==s.wave){
       r.wave=s.wave;G.wave=s.wave;
@@ -301,14 +342,14 @@
       list.push(d);
     };
     if(pvp) {
-      for(const [i,p] of s.players.entries()) if(p!==me && p.hp>0) {
+      if(s.kind==='pvp') for(const [i,p] of s.players.entries()) if(p!==me && p.hp>0) {
         const lane=(i-(s.players.length-1)/2)*.37;
         add(p.id,p.life,'scout',p.hp,100,lane+p.move*.48+Math.sin(time*1.4+i)*.19,
           .05+.14*Math.sin(time*1.17+i*2),4.2,p.name,p.shield>time);
       }
       G.shield=Math.max(0,me.shield-time);G.shieldCd=Math.max(0,me.nextShield-time);G.up.cd=10;G.up.shield=1.8;
       if(me.respawn>time) say(tr('Hồi sinh ','Respawn ')+Math.ceil(me.respawn-time),.2);
-      else if(!list.length) say(tr('Đối thủ đang hồi sinh','Opponents respawning'),.2);
+      else if(s.kind==='pvp' && !list.length) say(tr('Đối thủ đang hồi sinh','Opponents respawning'),.2);
     } else {
       const targets=team?s.targets:me.targets;
       targets.forEach((hp,i)=>{
@@ -337,7 +378,19 @@
     set('wave',names[s.kind]+' · '+clock);
     const team=s.kind==='coop';
     const count=team?12:6;
-    set('combo',s.kind==='pvp'?tr('Hạ gục','Kills'):t('Điểm'));
+    set('combo',duel(s.kind)?tr('Hạ gục','Kills'):t('Điểm'));
+    if(s.kind==='ar') {
+      const foe=s.players.find(p=>p.id!==r.id);
+      const seen=r.tracker.read(W,H,zoom);
+      const prompt=foe?.hp===0 ? tr('Đang hồi sinh','Respawning') :
+        time>=0 && foe?.shield>time ? tr('Đối thủ đang có khiên','Opponent shielded') :
+        seen.slow ? tr('AI đang chậm · Giữ máy ổn định','AI delayed · Hold steady') :
+        seen.multiple ? tr('Nhiều người · Dừng tính trúng','Multiple people · Hits paused') :
+        !seen.points ? tr('Đưa vai và hông vào khung','Frame shoulders and hips') :
+        seen.hit ? tr('Đúng tâm','On target') : tr('Đưa tâm vào khung','Aim inside the frame');
+      set('mpLive',tr('Bạn ','You ')+(s.players.find(p=>p.id===r.id)?.score||0)+' · '+(foe?.name||'')+' '+(foe?.score||0)+'\n'+prompt);
+      return;
+    }
     const info=s.kind==='pvp'?'':t('Đợt {0}',s.wave)+(team?'/6':'/15')+' · '+Math.max(0,Math.ceil(count-Math.max(0,time-s.since)))+'s\n';
     set('mpLive',info+sorted(s.players).map(p=>(p.id===r.id?tr('Bạn','You'):p.name.slice(0,8))+' '+vn(p.score)).join('  ·  '));
   }
@@ -356,14 +409,41 @@
   };
   window.mp={
     playing:()=>!!room?.playing,
+    isAR:()=>!!room?.playing && room.state.kind==='ar',
+    clearAR:()=>room?.tracker?.clear(),
+    arTargets() {
+      const r=room, foe=r.state.players.find(p=>p.id!==r.id);
+      if(!foe?.hp || mode!=='play' || !G?.hp || hold || !r.connected || foe.shield>elapsed(r)) return [];
+      return r.tracker.read(W,H,zoom).hit ? [{ar:true,o:foe}] : [];
+    },
+    drawAR(ctx) {
+      const r=room, foe=r.state.players.find(p=>p.id!==r.id);
+      if(!foe?.hp || hold || !G?.hp || !r.connected) return;
+      const {points,hit}=r.tracker.read(W,H,zoom);
+      if(!points) return;
+      const shield=foe.shield>elapsed(r), color=shield?'#70e4ff':hit?'#ffac58':'#66f5ce';
+      ctx.save();
+      ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+      ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#041020b3';ctx.stroke();
+      ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.fillStyle=color+'1a';ctx.fill();
+      ctx.font='bold 13px system-ui';ctx.textAlign='center';
+      const caption=(shield?'◇ ':'')+foe.name+'  '+foe.hp+' HP';
+      const w=Math.min(W-20,Math.max(112,ctx.measureText(caption).width+20));
+      const x=clamp((points[0][0]+points[1][0])/2,w/2+5,W-w/2-5);
+      const y=clamp(Math.min(points[0][1],points[1][1])-38,12,H-42);
+      ctx.fillStyle='#07121ce6';ctx.fillRect(x-w/2,y,w,31);
+      ctx.fillStyle='#fff';ctx.fillText(caption,x,y+17,w-12);
+      ctx.fillStyle=color;ctx.fillRect(x-w/2+6,y+22,(w-12)*clamp(foe.hp/100,0,1),4);
+      ctx.restore();
+    },
     blocked:()=>!!room?.playing && (room.state.phase!=='play'||G.hp<=0||elapsed(room)<0),
     hit(d,crit) {
       if(d.guard || room.hits.length>=4) return;
       room.hits.push({id:d.id,life:d.life,wave:G.wave,crit});
-      mark(crit?'crit':'hit');playClip('hit',posOf(d),crit?1.23:1,.75);
+      mark(crit?'crit':'hit');playClip('hit',room.state.kind==='ar'?null:posOf(d),crit?1.23:1,.75);
     },
     shield(){
-      if(mode==='play' && room.state.kind==='pvp' && !hold && G.hp>0 && G.shieldCd<=0){
+      if(mode==='play' && duel(room.state.kind) && !hold && G.hp>0 && G.shieldCd<=0){
         room.defend=true;G.shieldCd=10;playClip('shield');
       }
     },

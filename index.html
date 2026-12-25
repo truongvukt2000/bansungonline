@@ -296,6 +296,12 @@ input[type=range]{width:120px;accent-color:var(--orange)}
   #rooms #roomCreate,#roomList{grid-column:1}#roomList li{padding:6px}
   #roomSetup .note{grid-column:1/-1}
 }
+#rooms #arConsent{display:flex;align-items:center;gap:12px;background:#103133;padding:12px;border-radius:9px;line-height:1.4;font-weight:500;cursor:pointer}
+#rooms #arAgree{flex:none;margin:0;width:23px;height:23px;accent-color:var(--teal)}
+#hud.ar #mpLive{max-width:94%;font-size:13px;line-height:1.45;background:#071019e6}
+@media(max-height:460px){#rooms #arConsent{grid-column:1/-1;margin:4px 0;padding:7px 10px;font-size:12px}
+  #hud.ar #mpLive{max-width:34%;font-size:11px}
+  #rooms #roomReady{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -344,7 +350,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <div id="roomSetup">
       <label>Biệt danh<input id="roomName" maxlength="16" autocomplete="off"></label>
       <label>Chế độ phòng mới<select id="roomKind">
-        <option value="race">Thi điểm</option><option value="pvp">Đối kháng PvP</option><option value="coop">Hợp tác Co-op</option>
+        <option value="race">Thi điểm</option><option value="pvp">PvP Online</option><option value="ar">PvP AR 1vs1</option><option value="coop">Hợp tác Co-op</option>
       </select></label>
       <p class="note" id="gameRule"></p>
       <button class="big" id="roomCreate">Tạo phòng</button>
@@ -354,6 +360,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
       <button class="plain" id="roomCopy"></button>
       <p id="roomRule" class="note"></p>
       <ol id="roomList"></ol>
+      <label id="arConsent" hidden><input type="checkbox" id="arAgree"><span id="arNotice"></span></label>
       <button class="big" id="roomReady"></button>
     </div>
     <p id="roomStatus" role="status"></p>
@@ -810,6 +817,7 @@ function probe(o, q, slack, orb) { // trúng thân ('core'), cánh trái/phải 
   return off < r + slack ? { off, part: 'core' } : null;
 }
 function targets() { // mọi vật nằm trong tâm, gần nhất trước
+  if (window.mp?.isAR()) return mp.arTargets();
   const slack = G.gun.cone ? Math.tan(G.gun.cone * (zoom > 1.3 ? .6 : 1)) * focal() : zoom > 1.3 ? G.gun.slack * .5 : G.gun.slack, L = [];
   for (const orb of [true, false]) for (const o of orb ? G.orbs : G.drones) {
     const q = project(orb ? o.p : posOf(o)); if (q.z <= .1) continue;
@@ -834,6 +842,7 @@ function fire() {
   const all = targets(), list = g.cone || g.pierce ? all : all.slice(0, 1); if (list.length) G.hits++;
   for (const b of list) {
     if (b.o.dead) continue;
+    if (b.ar) { mp.hit(b.o,false); continue; }
     if (b.orb) { b.o.dead = true; b.o.shot = true; G.score += 15 * mult(); burst(b.o.p, ORANGE, 6); mark('hit'); beep(1200, 1800, .07, 'triangle', .07); stat('orb', 1); continue; }
     const r = b.o.r * b.q.s, crit = b.part === 'core' && b.off < r * .35;
     let n = g.dmg * G.up.dmg * (crit ? G.up.crit : 1); if (g.cone) n *= clamp(1.3 - b.q.z / 9, .35, 1.1) * clamp(1.1 - Math.max(0, b.off - r) / b.slack, .35, 1);
@@ -1115,8 +1124,17 @@ function draw(now) {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   let sx = 0, sy = 0;
-  if (G && mode === 'play' && !opt.calm && G.shake > .02) { sx = rnd(-1,1) * G.shake * 9; sy = rnd(-1,1) * G.shake * 9; ctx.translate(sx, sy); }
-  const inGame = !!G && ['play', 'pick', 'pause'].includes(mode), g3 = window.GFX;
+  if (G && mode === 'play' && !window.mp?.isAR() && !opt.calm && G.shake > .02) { sx = rnd(-1,1) * G.shake * 9; sy = rnd(-1,1) * G.shake * 9; ctx.translate(sx, sy); }
+  const inGame = !!G && ['play', 'pick', 'pause'].includes(mode);
+  // Keep camera tracking responsive on devices struggling to render WebGL.
+  const ar = inGame && window.mp?.isAR();
+  if (ar && mode === 'play' && !G.lightAR && !document.hidden) {
+    G.slowFrames = real > .14 ? (G.slowFrames || 0) + 1 : 0;
+    if (G.slowFrames >= 4) G.lightAR = true;
+  }
+  const light = !!((ar && G.lightAR) || (mode === 'rooms' && !cam.hidden));
+  if (window.GFX && $('gl').hidden !== light) $('gl').hidden = light;
+  const g3 = light ? null : window.GFX;
   if (g3) {
     let demo = null;
     if (mode === 'start') { const b = document.querySelector('#start .grow').getBoundingClientRect(), t = now / 1000, r = clamp(b.height * .38, 0, 92); if (r > 14) demo = { x: b.left + b.width/2 + Math.sin(t*.7) * W*.05, y: b.top + b.height*.5 + Math.sin(t*1.6) * 7, r }; }
@@ -1184,6 +1202,7 @@ function draw(now) {
   if (!g3) drawGun();
   for (const d of G.drones) drawArrow(posOf(d), d.color, d.dive || d.shot < .7);
   for (const o of G.orbs) drawArrow(o.p, ORANGE, true);
+  if (window.mp?.isAR() && mode==='play') mp.drawAR(ctx);
   drawReticle();
   ctx.restore();
 
@@ -1396,8 +1415,8 @@ $('share').onclick = async () => {
   } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); note(t('Đã chép link thách đấu')); } catch { note(t('Không chép được link')); }
 };
-const pause = () => { if (mode === 'play') { silenceClips(); show('pause'); } };
-const resume = () => { goFull(); audio(); keepAwake(); if (G.tut < 0) hold = window.mp?.playing() ? 0 : 3; show('play'); };
+const pause = () => { if (mode === 'play') { window.mp?.clearAR(); silenceClips(); show('pause'); } };
+const resume = () => { window.mp?.clearAR(); goFull(); audio(); keepAwake(); if (G.tut < 0) hold = window.mp?.playing() ? 0 : 3; show('play'); };
 $('play').onclick = () => begin(opt.cam);
 $('playDay').onclick = () => begin(opt.cam, true);
 $('again').onclick = () => { goFull(); audio(); newGame(); show('play'); };
@@ -1432,7 +1451,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
-<script src="rooms.js" defer></script>
+<script src="rooms.js?v=ar1" defer></script>
 <script src="leaderboards.js" defer onerror="document.getElementById('openRanks').hidden=document.getElementById('resultRanks').hidden=true"></script>
 <script type="module" src="gfx.js?v=4" onerror="window.GFXfail = true"></script>
 </body>
