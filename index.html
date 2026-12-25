@@ -521,7 +521,7 @@ const EN = {
   'Nhiệm vụ hôm nay: xong {0}/3':"Today's missions: {0}/3 done",'Chuỗi {0} ngày chơi thử thách. Mai quay lại để giữ chuỗi!':'{0} day challenge streak. Come back tomorrow to keep it!','Chơi Thử thách hôm nay để bắt đầu chuỗi ngày.':'Play the daily challenge to start a day streak.','Tiếp theo: {0} ở cấp {1}':'Next: {0} at level {1}','Bạn đã mở khóa tất cả.':'You unlocked everything.','Màu súng':'Weapon colour','Mở khóa: {0}':'Unlocked: {0}','+{0} kinh nghiệm':'+{0} XP',
   'Mình được {0} điểm, tới đợt {1} trong Drone Trong Phòng. Vượt nổi không?':'I scored {0} and reached wave {1} in Drones In My Room. Can you beat me?','Thử thách {0}: mình được {1} điểm, tới đợt {2}. Vượt nổi không?':'Daily challenge {0}: I scored {1} and reached wave {2}. Can you beat me?','Đã chép link thách đấu':'Challenge link copied','Không chép được link':'Could not copy the link','điểm':'points','Đợt {0}  ·  {1} drone':'Wave {0}  ·  {1} drones','Bạn trụ được mấy đợt?':'How long can you last?','DRONE TRONG PHÒNG':'DRONES IN MY ROOM'
 };
-const lang = store.get('dtp-lang', null) || (/^vi/i.test(navigator.language || 'vi') ? 'vi' : 'en');
+const lang = store.get('dtp-lang', 'vi') === 'en' ? 'en' : 'vi';
 const t = (k, ...a) => (lang === 'en' ? EN[k] ?? k : k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 document.documentElement.lang = lang;
 if (lang === 'en') {
