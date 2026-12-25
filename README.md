@@ -22,7 +22,7 @@ Cấp, nhiệm vụ và kỷ lục cá nhân lưu trên máy. Chọn **Xếp h�
 
 1. Với Thi điểm, PvP Online và Co-op, mỗi người chọn phòng ảo hoặc camera độc lập và chỉ ngắm drone ảo. PvP AR 1vs1 cần camera sau trên cả hai máy.
 2. Vào **Chơi cùng bạn**, điền biệt danh. Một người chọn chế độ, bấm **Tạo phòng** và chia sẻ mã 10 ký tự.
-3. Người còn lại điền mã, bấm **Vào phòng** rồi **Sẵn sàng**. Chủ phòng bấm **Bắt đầu trận** khi mọi người đã sẵn sàng.
+3. Người còn lại điền mã, bấm **Vào phòng**. Với AR, làm theo hướng dẫn quét bên dưới. Với ba chế độ còn lại, khách bấm **Sẵn sàng**. Chủ phòng bấm **Bắt đầu trận** khi mọi người đã sẵn sàng.
 
 Phòng 2–4 người (riêng AR chỉ 2 người), có đếm ngược 3 giây. Mỗi trận tối đa 90 giây. Tất cả dùng súng ngắn, bắn thủ công, không nâng cấp, không EMP và không tính XP, nhiệm vụ hay điểm xếp hạng chơi đơn.
 
@@ -35,14 +35,18 @@ Phòng dùng Supabase Realtime Broadcast. Chủ phòng tính thời gian, điể
 ### PvP AR 1vs1
 
 - Hai người đứng yên ở hai vị trí trong khu vực riêng, đủ sáng, không có người ngoài. Dùng Safari hoặc Chrome cập nhật và mở game qua HTTPS trên cả hai điện thoại.
-- Chủ phòng chọn **PvP AR 1vs1**, tạo phòng và chia sẻ mã. Khách vào phòng bằng mã. Cả hai đọc và đánh dấu đồng ý. Khách bấm **Bật camera và sẵn sàng**, sau đó chủ phòng bấm **Bật camera và bắt đầu**. Cho phép camera sau trên từng máy. Lần đầu mỗi máy tải khoảng 20 MB dữ liệu AI.
-- Giữ điện thoại sao cho thấy rõ cả vai và hông của bạn chơi. Khi tâm ở trong khung thân màu cam, bấm **Bắn**. Mỗi phát trúng mất 12 trong 100 HP. Khung xanh dương báo khiên. Hạ đối thủ được 1 điểm. Khiên và hồi sinh giống PvP Online.
-- Game chỉ tính trúng khi phát hiện một người đủ rõ. Nếu có người khác vào khu vực chơi, dừng trận. AI có thể bỏ sót người, nhận nhầm ảnh hoặc hình trên màn hình và không xác minh danh tính. Nên dùng PvP Online khi chơi từ xa.
+- Chủ phòng chọn **PvP AR 1vs1**, tạo phòng và chia sẻ mã. Khách vào bằng mã. Mỗi người đọc và đánh dấu đồng ý, bấm **Bật camera và quét** rồi cấp quyền camera sau. Lần đầu mỗi máy tải khoảng 20 MB dữ liệu AI.
+- Cầm máy bằng hai tay ở tư thế chơi bình thường, ngang ngực hoặc vai. Giữ vai và hông của bạn chơi trong hình, đặt chấm trắng vào giữa thân khoảng 3 giây. Hai người có thể quét đồng thời. Thanh tiến độ có thể bắt đầu lại nếu mất dấu hoặc có người khác trong khung.
+- Kiểm tra đường viền xanh có đúng người, sau đó bấm **Đúng bạn chơi** trên mỗi máy. Nếu cần, bấm **Quét lại** trước khi xác nhận. Khi cả hai máy sẵn sàng, trận tự đếm ngược.
+- Khi tâm ở trong khung thân màu cam, bấm **Bắn**. Mỗi phát trúng mất 12 trong 100 HP. Khung xanh dương báo khiên. Hạ đối thủ được 1 điểm. Khiên và hồi sinh giống PvP Online.
+- AI xác định các khớp cơ thể. Game so sánh màu và độ tương phản ở các vùng áo, thêm phần trên của quần nếu thấy rõ, kết hợp vị trí và hướng di chuyển. Mẫu gốc giữ nguyên trong bộ nhớ máy, không dùng khuôn mặt, không gửi mẫu qua mạng và được xóa khi rời phòng hoặc kết thúc trận.
+- Game dừng tính trúng nếu mất dấu hoặc trang phục không khớp. Sau khi bị che khuất ngắn, hệ thống thử tìm lại bạn chơi qua nhiều khung hình. Nếu mất dấu lâu, hai người khó phân biệt hoặc vừa tiếp tục sau khi tạm dừng, đưa tâm vào khung vàng và chỉ xác nhận khi đúng người.
+- Chọn áo khác màu, tránh ngược sáng và dừng chơi nếu có người khác vào khu vực. Hệ thống không xác minh danh tính. Người mặc giống nhau, ảnh, màn hình hoặc thay đổi ánh sáng có thể gây nhầm lẫn. Nên dùng PvP Online khi chơi từ xa.
 - MediaPipe xử lý hình ảnh trên từng máy. Game không ghi video, không gửi ảnh hoặc tọa độ cơ thể qua mạng. MediaPipe có thể gửi số liệu sử dụng và hiệu năng cho Google theo [thông báo của thư viện](vendor/pose-1.5/NOTICE). Rời phòng hoặc kết thúc trận sẽ tắt camera.
 
 ### Bảo trì multiplayer
 
-AR dùng [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js), gói @mediapipe/tasks-vision 1.5.0 và [mô hình Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) trong vendor/pose-1.5. Giữ nguyên LICENSE và NOTICE. Chạy **node --test tests/ar-camera.test.mjs** để kiểm tra vùng trúng khi đổi hướng và phóng to.
+AR dùng [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js), gói @mediapipe/tasks-vision 1.5.0 và [mô hình Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) trong vendor/pose-1.5. Giữ nguyên LICENSE và NOTICE. Chạy **node --test tests/ar-camera.test.mjs tests/ar-match.test.mjs** để kiểm tra vùng trúng, đăng ký, so khớp trang phục và xử lý mất dấu.
 
 Không cần SQL hoặc Supabase Auth mới. Nếu triển khai trên dự án khác, cấu hình URL và khóa publishable trong cả rooms.js và leaderboards.js. Dự án cần cho phép kênh Realtime công khai. Để đóng gói lại thư viện trong vendor, chạy:
 

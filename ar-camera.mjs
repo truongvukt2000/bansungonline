@@ -1,4 +1,5 @@
 // A camera-only controller. No network transport, image storage or identity matching.
+import {createMatcher,outfit} from './ar-match.mjs?v=2';
 const clock = () => performance.now();
 const abort = () => new DOMException('Stopped','AbortError');
 
@@ -19,7 +20,7 @@ async function detector(signal) {
   if (typeof Worker!=='undefined' && typeof OffscreenCanvas!=='undefined' && typeof createImageBitmap==='function') {
     let worker;
     try {
-      worker=new Worker(new URL('./ar-pose.mjs',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./ar-pose.mjs?v=2',import.meta.url),{type:'module'});
       const request=(data,transfer=[])=>new Promise((resolve,reject)=>{
         worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
         worker.onerror=e=>reject(Error(e.message));
@@ -40,7 +41,7 @@ async function detector(signal) {
     }
   }
   // Some mobile browsers support WebGL only on the main thread.
-  const {openPose}=await import('./ar-pose.mjs');
+  const {openPose}=await import('./ar-pose.mjs?v=2');
   if(signal.aborted) throw abort();
   const model=await openPose();
   if(signal.aborted){model.close();throw abort();}
@@ -72,8 +73,9 @@ export function contains(points,x,y) {
 
 export function createTracker(video, tr, fatal) {
   const ctl=new AbortController(), signal=ctl.signal;
-  const canvas=document.createElement('canvas'), context=canvas.getContext('2d',{alpha:false});
-  let stream, ai, timer, lastFrame=-1, lastChange=0, sample, consecutive=0;
+  const canvas=document.createElement('canvas'), context=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  const matcher=createMatcher();
+  let stream, ai, timer, lastFrame=-1, lastChange=0, sample, playing=false;
   // On slow devices the result may arrive late. Recheck the current image
   // before using it; never extend a hit across camera motion or a stalled feed.
   const check=document.createElement('canvas');
@@ -93,10 +95,10 @@ export function createTracker(video, tr, fatal) {
     return delta>768*10 || changed>40;
   }
   let generation=0;
-  const clear=()=>{sample=null;consecutive=0;generation++;};
+  const clear=()=>{sample=null;matcher.interrupt();generation++;};
   function close(){
     if(signal.aborted) return;
-    ctl.abort(); clearTimeout(timer); clear();
+    ctl.abort(); clearTimeout(timer); clear(); matcher.reset();
     ai?.close(); stream?.getTracks().forEach(t=>t.stop());
     if(video.srcObject===stream){video.srcObject=null;video.hidden=true;}
     canvas.width=canvas.height=check.width=check.height=1;
@@ -113,9 +115,17 @@ export function createTracker(video, tr, fatal) {
     const time=clock(), base=signature(video), epoch=generation;
     const people=await deadline(Promise.resolve(ai.detect(canvas,time)),10000,signal);
     if(signal.aborted || generation!==epoch) return;
-    const points=torso(people);
-    consecutive=points ? consecutive+1 : 0;
-    sample={time,base,done:clock(),checked:0,points:consecutive>=2?points:null,multiple:people.length>1,vw,vh};
+    const done=clock(), candidates=[];
+    const pixels=people.length && context.getImageData(0,0,w,h);
+    for(const person of people){
+      const points=torso([person.slice(0,4)]);
+      if(!points)continue;
+      const features=outfit(pixels,points,person.slice(4));
+      if(features)candidates.push({points,features});
+    }
+    const result=done-time>1450 || (done-time>180 && changed(base,signature(video)))
+      ? matcher.update([],0,time) : matcher.update(candidates,people.length,time);
+    sample={time,base,done,checked:0,...result,vw,vh};
   }
   async function loop(){
     if(signal.aborted) return;
@@ -165,11 +175,22 @@ export function createTracker(video, tr, fatal) {
     if(t-sample.time>1450 || t-sample.done>650 || t-lastChange>1250) return {slow:true};
     if(t-sample.time>180 && t-sample.checked>60) {
       sample.checked=t;
-      if(changed(sample.base,signature(video))) { sample=null; consecutive=0; return {}; }
+      if(changed(sample.base,signature(video))) { sample=null; return {}; }
     }
-    if(!sample.points) return {multiple:sample.multiple};
+    const {reason,progress}=sample;
+    if(!sample.points)return {reason,progress};
     const points=projectTorso(sample.points,sample.vw,sample.vh,width,height,zoom);
-    return {points,hit:contains(points,width/2,height/2)};
+    const inside=contains(points,width/2,height/2);
+    return {points,reason,progress,inside,hit:playing && reason==='tracked' && inside};
   }
-  return {start,read,clear,close};
+  function confirm(width,height,zoom){
+    const view=read(width,height,zoom);
+    if(view.reason!=='confirm' || !view.inside || !matcher.confirm())return false;
+    sample.reason='tracked';
+    return true;
+  }
+  return {start,read,clear,close,confirm,
+    begin(){playing=true;},
+    reset(){if(!playing){clear();matcher.reset();}}
+  };
 }

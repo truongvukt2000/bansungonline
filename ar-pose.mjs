@@ -11,9 +11,9 @@ export async function openPose() {
   });
   return {
     detect(frame, time) {
-      // Discard every landmark except shoulders and hips, even inside the worker.
+      // Discard every landmark except shoulders, hips and knees, even inside the worker.
       const {landmarks} = pose.detectForVideo(frame, time);
-      return landmarks.map(person => [11,12,24,23].map(i => {
+      return landmarks.map(person => [11,12,24,23,25,26].map(i => {
         const {x,y,visibility} = person[i];
         return {x,y,visibility};
       }));

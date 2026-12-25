@@ -8,7 +8,7 @@
   const duel=kind=>kind==='pvp'||kind==='ar';
   const capacity=kind=>kind==='ar'?2:4;
   const rules = {
-    ar:tr('Hai người cùng phòng, đứng yên ở hai vị trí an toàn. Chỉ hướng camera vào bạn chơi đã đồng ý. Đưa vùng thân trong khung vào tâm rồi bấm BẮN. Không tính điểm vùng đầu.','Two players in the same space. Stay in safe, fixed positions. Frame only your consenting opponent. Center the marked torso and press FIRE. Head shots never score.'),
+    ar:tr('Đứng yên trong khu vực riêng. Cả hai bật camera, cầm máy như khi chơi và quét bạn chơi 3 giây. Xác nhận đúng người rồi ngắm vùng thân để bắn.','Stay still in a private area. Both players scan the other for 3 seconds in playing position. Confirm the correct opponent and aim at the torso.'),
     race:tr('Cùng đội hình, mỗi người có mục tiêu riêng. Bắn hạ càng nhiều càng tốt trước khi drone đổi vị trí mỗi 6 giây.','Identical, separate targets. Score as much as possible before drones reset every 6 seconds.'),
     pvp:tr('Bắn drone mang tên đối thủ. Xoay góc nhìn để di chuyển drone của bạn. Dùng khiên để đỡ đạn. Hạ đối thủ được 1 điểm. Hồi sinh sau 3 giây.','Shoot rival drones. Turn to steer your own drone. Shield to block shots. One point per kill. Respawn after 3 seconds.'),
     coop:tr('Cùng bảo vệ căn cứ qua 6 đợt. Sau 12 giây, mỗi drone còn sống gây 20 sát thương. Hạ trùm ở đợt cuối để thắng.','Defend the base for 6 waves. Each drone left after 12 seconds deals 20 damage. Destroy the final boss to win.')
@@ -28,7 +28,7 @@
     $('roomCreate').disabled = $('roomJoin').disabled = value;
   }
   const consent=$('arAgree');
-  set('arNotice',tr('Tôi đồng ý dùng camera sau. Chỉ có hai người chơi trong khu vực. AI xử lý hình trên máy, không xác minh danh tính. Tôi đồng ý cho MediaPipe gửi số liệu sử dụng và hiệu năng cho Google.','I agree to use the rear camera. Only the two players are present. AI runs on this device and cannot verify identity. I consent to MediaPipe sending usage and performance metrics to Google.'));
+  set('arNotice',tr('Tôi đồng ý dùng camera sau. Chỉ có hai người chơi trong khu vực. AI so khớp trang phục trên máy trong trận, có thể nhầm người mặc đồ giống nhau. Tôi đồng ý cho MediaPipe gửi số liệu sử dụng và hiệu năng cho Google.','I agree to use the rear camera. Only the two players are present. Outfit matching runs on this device for this match and can confuse similar outfits. I consent to MediaPipe sending usage and performance metrics to Google.'));
   consent.onchange=()=>{if(room)lobby(room);};
   function setup(note='') {
     consent.checked=false; $('arConsent').hidden=true;
@@ -47,7 +47,7 @@
     }));
   }
   function lobby(r) {
-    if(r.playing || r.finished || r.preparing) return;
+    if(r.playing || r.scanning || r.finished || r.preparing) return;
     const s=r.state, ready=s.players.length>1 && s.players.slice(1).every(p=>p.ready);
     $('roomSetup').hidden=true; $('roomLobby').hidden=false;
     $('roomCopy').hidden=false; $('roomReady').hidden=false;
@@ -58,9 +58,10 @@
     set('roomReady',r.host ? tr('Bắt đầu trận','Start match') : tr('Sẵn sàng','Ready'));
     const ar=s.kind==='ar';
     $('arConsent').hidden=!ar;
-    $('roomReady').disabled=(r.host && !ready)||(ar && !consent.checked);
-    if(ar) set('roomReady',r.host?tr('Bật camera và bắt đầu','Enable camera & start'):tr('Bật camera và sẵn sàng','Enable camera & ready'));
+    $('roomReady').disabled=ar ? !consent.checked || s.players.length!==2 : r.host && !ready;
+    if(ar)set('roomReady',tr('Bật camera và quét','Enable camera & scan'));
     if(r.arError){status(r.arError);return;}
+    if(ar && s.players.length===2)return status(tr('Cả hai cùng bật camera. Nên mặc áo khác màu.','Both players can enable cameras now. Wear different colours.'));
     status(r.host ? tr('Chia sẻ mã với bạn bè. Giữ màn hình này mở khi chơi.','Share the code with friends. Keep this window active.') : tr('Bấm Sẵn sàng để vào khu vực chờ.','Press Ready to enter the arena.'));
   }
   function send(r,type,data={}) {
@@ -77,6 +78,7 @@
     }
   }
   function resetGame() {
+    $('arScan').hidden=$('arVerify').hidden=true;
     $('hud').classList.remove('multi','duel','ar');
     $('arConsent').hidden=true; $('recenter').hidden=false;
     $('mpLive').hidden=true;
@@ -110,6 +112,7 @@
   }
   function snapshot(r) {
     const s=r.state;
+    if(s.kind==='ar')s.scanVersion=2;
     s.time=r.started ? now()-r.started : -4;
     send(r,'state',{state:s});
   }
@@ -126,6 +129,7 @@
     if(room!==r || !m || !valid(m.from) || r.finished) return;
     if (!r.host) {
       if (r.owner && m.from!==r.owner) return;
+      if(m.type==='update' && m.to===r.id)return leave(tr('Cả hai hãy tải lại game để dùng bản AR mới.','Both players must reload the new AR version.'));
       if (m.type==='deny' && m.to===r.id) return leave(tr('Phòng đầy hoặc trận đã bắt đầu.','Full or already playing.'));
       if (m.type==='close' && r.owner) return leave(tr('Chủ phòng đã rời trận.','The host left.'));
       if (m.type!=='state' || !acceptable(m.state) || m.state.players[0].id!==m.from) return;
@@ -135,7 +139,13 @@
         if (r.owner) leave(tr('Đã mất kết nối với phòng.','Lost room connection.'));
         return;
       }
+      if(m.state.kind==='ar' && m.state.scanVersion!==2)return leave(tr('Chủ phòng cần tải lại game để dùng bản AR mới.','Ask the host to reload the new AR version.'));
+      if(r.state.phase==='play' && m.state.phase==='lobby')return;
       r.owner=m.from; r.last=now(); r.state=m.state;
+      if(r.state.kind==='ar' && r.state.phase==='play' && !r.playing){
+        if(!r.scanning || !r.confirmed)return leave(tr('Chưa xác nhận bạn chơi.','Opponent not confirmed.'));
+        beginAR(r);
+      }
       if (m.state.phase==='end') return finish(r);
       if (m.state.phase==='lobby') lobby(r);
       return;
@@ -145,6 +155,7 @@
     let p=s.players.find(p=>p.id===m.from);
     if (!p && m.type==='join') {
       if (s.phase!=='lobby'||s.players.length>=capacity(s.kind)) return send(r,'deny',{to:m.from});
+      if(s.kind==='ar' && m.scanVersion!==2)return send(r,'update',{to:m.from});
       if (!clean(m.name)) return;
       p=player(m.from,clean(m.name)); s.players.push(p);
     }
@@ -152,7 +163,8 @@
     r.seen.set(p.id,now());
     if(m.type==='leave') return remove(r,p);
     if (m.type==='input') {
-      if(m.ready===true) p.ready=true;
+      if(s.kind==='ar' && s.phase==='lobby')p.ready=m.ready===true;
+      else if(m.ready===true)p.ready=true;
       if(s.phase==='play') actions(r,p,m);
     }
     if(s.phase==='lobby') lobby(r);
@@ -160,7 +172,7 @@
   function remove(r,p) {
     const s=r.state;
     s.players=s.players.filter(x=>x!==p); r.seen.delete(p.id);
-    if (s.phase==='play' && s.players.length<2) return leave(tr('Không còn bạn chơi trong phòng.','No other players left.'));
+    if ((s.phase==='play' || r.preparing || r.scanning) && s.players.length<2) return leave(tr('Không còn bạn chơi trong phòng.','No other players left.'));
     if(s.phase==='lobby') lobby(r);
   }
   async function connect(host) {
@@ -182,7 +194,7 @@
           if (room!==r || r.finished) return;
           if (state==='SUBSCRIBED') {
             r.connected=true;
-            if (host) lobby(r); else send(r,'join',{name});
+            if (host) lobby(r); else send(r,'join',{name,scanVersion:2});
           } else r.connected=false;
         });
       r.timer=setInterval(()=>pulse(r),200);
@@ -254,7 +266,7 @@
     }
     if(!r.connected || (!r.host && !r.owner)) {
       if(t-r.last>10) return leave(tr('Không tìm thấy phòng. Kiểm tra mã và mạng.','Room not found. Check code and connection.'));
-      if(r.connected && !r.host && t-r.lastJoin>1) {send(r,'join',{name:r.name});r.lastJoin=t;}
+      if(r.connected && !r.host && t-r.lastJoin>1) {send(r,'join',{name:r.name,scanVersion:2});r.lastJoin=t;}
       return;
     }
     if(!r.host && t-r.last>9) return leave(tr('Mất kết nối với chủ phòng.','Host disconnected.'));
@@ -262,6 +274,15 @@
       r.last=t;
       for(const p of s.players.slice(1)) if(t-r.seen.get(p.id)>10) remove(r,p);
       if(room!==r) return;
+    }
+    if(r.scanning){
+      const valid=!!r.confirmed && r.tracker.read(W,H,1).reason==='tracked';
+      if(valid!==r.ready){r.ready=valid;r.lastInput=0;}
+      if(r.host){
+        s.players[0].ready=valid;
+        const guest=s.players[1];
+        if(valid && guest?.ready && t-r.seen.get(guest.id)<1.6)return beginAR(r);
+      }
     }
     const active=s.phase==='play';
     const msg={ready:!!r.ready,move:active && s.kind==='pvp'?Math.sin(yawNow()-baseYaw):0,hits:r.hits.splice(0,4),defend:r.defend};
@@ -273,18 +294,76 @@
       send(r,'input',msg);r.lastInput=t;
     }
   }
+  function promptAR(view,scan=false) {
+    if(view.slow)return tr('AI đang chậm · Giữ máy ổn định','AI delayed · Hold steady');
+    switch(view.reason){
+      case 'ambiguous':return tr('Khó phân biệt · Chỉ giữ bạn chơi trong khung','Unclear · Frame only your opponent');
+      case 'mismatch':return tr('Trang phục không khớp','Outfit does not match');
+      case 'checking':return tr('Đang kiểm tra lại…','Rechecking…');
+      case 'center':return tr('Đặt chấm trắng giữa thân bạn chơi','Center the dot on their torso');
+      case 'scanning':return tr('Giữ máy như khi chơi · Quét trang phục 3 giây','Hold your playing position · 3-second scan');
+      case 'confirm':return !view.inside?tr('Đưa tâm vào khung để xác nhận','Center the torso to confirm'):
+        scan?tr('Khung xanh đúng bạn chơi chưa?','Is this your opponent?'):tr('Kiểm tra lại bạn chơi','Verify your opponent');
+      case 'tracked':return scan?tr('Đã xác nhận · Đợi bạn chơi…','Confirmed · Waiting for opponent…'):
+        view.hit?tr('Đúng tâm','On target'):tr('Đưa tâm vào khung','Aim inside the frame');
+      default:return scan?tr('Cầm máy bằng hai tay · Đưa vai và hông của bạn chơi vào khung','Hold with both hands · Frame shoulders and hips'):
+        tr('Mất dấu · Tìm lại bạn chơi','Lost track · Find your opponent');
+    }
+  }
+  let slowLobby=0;
+  function scanFrame(seconds){
+    // Avoid a WebGL stall immediately after calibration on slow devices.
+    if(cam.hidden && window.GFX && !document.hidden && seconds){
+      slowLobby=Math.max(0,Math.min(8,slowLobby+(seconds>.115?1:-1)));
+    }
+    const r=room;
+    if(!r?.scanning)return;
+    const view=r.tracker.read(W,H,1);
+    set('scanText',promptAR(view,true));
+    $('scanOutline').setAttribute('points',view.points?.map(p=>p.join(',')).join(' ')||'');
+    $('scanBar').style.transform='scaleX('+(view.progress||0)+')';
+    $('scanOK').disabled=view.reason!=='confirm'||!view.inside;
+    set('scanOK',view.reason==='tracked'?tr('Đã xác nhận','Confirmed'):tr('Đúng bạn chơi','Confirm opponent'));
+    $('scanAgain').disabled=!!r.confirmed;
+    $('scanAgain').hidden=!!r.confirmed;
+  }
+  function scan(r){
+    r.scanning=true;
+    $('rooms').hidden=true;$('arScan').hidden=false;
+    const foe=r.state.players.find(p=>p.id!==r.id);
+    set('scanName',tr('Đăng ký · ','Register · ')+foe.name);
+    set('scanExit',tr('Rời phòng','Leave'));
+    set('scanAgain',tr('Quét lại','Rescan'));
+    scanFrame();
+  }
+  $('scanExit').onclick=()=>leave();
+  $('scanAgain').onclick=()=>{if(room?.scanning && !room.confirmed)room.tracker.reset();};
+  $('scanOK').onclick=()=>{
+    if(!room?.scanning || !room.tracker.confirm(W,H,1))return;
+    room.confirmed=true;room.lastInput=0;scanFrame();
+  };
+  $('arVerify').onclick=()=>{
+    if(room?.playing && room.tracker?.confirm(W,H,zoom))$('arVerify').hidden=true;
+  };
+  function beginAR(r){
+    r.scanning=false;r.playing=true;r.tracker.begin();
+    $('arScan').hidden=true;
+    asDaily=false;mouseLook=false;$('hud').classList.remove('desktop');
+    applyDrag();newGame();G.lightAR=slowLobby>=3;show('play');
+    enterMatch(r,true);
+  }
   async function ready() {
     const r=room;
-    if(!r || r.playing || r.finished || r.preparing) return;
+    if(!r || r.playing || r.scanning || r.finished || r.preparing) return;
     const ar=r.state.kind==='ar';
-    if(ar && !consent.checked) return;
+    if(ar && (!consent.checked || r.state.players.length!==2)) return;
     $('roomReady').disabled=true;
     if(ar) {
       // Do not enter a match until local camera and AI have processed a frame.
       r.preparing=true; r.arError=''; consent.disabled=true;
       audio(); goFull(); status(tr('Chuẩn bị camera…','Preparing camera…'));
       try {
-        const {createTracker}=await import('./ar-camera.mjs?v=1');
+        const {createTracker}=await import('./ar-camera.mjs?v=2');
         if(room!==r || r.finished) return;
         r.tracker=createTracker(cam,tr,message=>{if(room===r)leave(message);});
         await r.tracker.start(message=>{if(room===r)status(message);});
@@ -297,14 +376,15 @@
         r.arError=error.name==='TypeError' ? tr('Không tải được AI. Kiểm tra mạng rồi thử lại.','Could not load AI. Check your network and retry.') : error.message;
         lobby(r);return;
       } finally { consent.disabled=false; }
-      r.preparing=false; r.playing=true;
-      asDaily=false; mouseLook=false; $('hud').classList.remove('desktop');
-      keepAwake();applyDrag();newGame();show('play');
+      r.preparing=false;zoom=1;keepAwake();scan(r);return;
     } else {
       r.playing=true;
       await begin(opt.cam);
     }
     if(room!==r || r.finished) {resetGame();return;}
+    enterMatch(r,false);
+  }
+  function enterMatch(r,ar){
     r.ready=true; r.lastInput=0;
     $('hud').classList.add('multi');
     $('hud').classList.toggle('duel',duel(r.state.kind));
@@ -384,10 +464,10 @@
       const seen=r.tracker.read(W,H,zoom);
       const prompt=foe?.hp===0 ? tr('Đang hồi sinh','Respawning') :
         time>=0 && foe?.shield>time ? tr('Đối thủ đang có khiên','Opponent shielded') :
-        seen.slow ? tr('AI đang chậm · Giữ máy ổn định','AI delayed · Hold steady') :
-        seen.multiple ? tr('Nhiều người · Dừng tính trúng','Multiple people · Hits paused') :
-        !seen.points ? tr('Đưa vai và hông vào khung','Frame shoulders and hips') :
-        seen.hit ? tr('Đúng tâm','On target') : tr('Đưa tâm vào khung','Aim inside the frame');
+        promptAR(seen);
+      const verify=seen.reason==='confirm' && seen.inside && !hold && G.hp>0;
+      $('arVerify').hidden=!verify;
+      if(verify)set('arVerify',tr('Đúng bạn chơi','Confirm opponent'));
       set('mpLive',tr('Bạn ','You ')+(s.players.find(p=>p.id===r.id)?.score||0)+' · '+(foe?.name||'')+' '+(foe?.score||0)+'\n'+prompt);
       return;
     }
@@ -419,15 +499,15 @@
     drawAR(ctx) {
       const r=room, foe=r.state.players.find(p=>p.id!==r.id);
       if(!foe?.hp || hold || !G?.hp || !r.connected) return;
-      const {points,hit}=r.tracker.read(W,H,zoom);
+      const {points,hit,reason}=r.tracker.read(W,H,zoom);
       if(!points) return;
-      const shield=foe.shield>elapsed(r), color=shield?'#70e4ff':hit?'#ffac58':'#66f5ce';
+      const shield=foe.shield>elapsed(r), color=reason==='confirm'?'#ffe485':shield?'#70e4ff':hit?'#ffac58':'#66f5ce';
       ctx.save();
       ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
       ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#041020b3';ctx.stroke();
       ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.fillStyle=color+'1a';ctx.fill();
       ctx.font='bold 13px system-ui';ctx.textAlign='center';
-      const caption=(shield?'◇ ':'')+foe.name+'  '+foe.hp+' HP';
+      const caption=reason==='confirm'?tr('Xác nhận lại','Verify'):(shield?'◇ ':'')+foe.name+'  '+foe.hp+' HP';
       const w=Math.min(W-20,Math.max(112,ctx.measureText(caption).width+20));
       const x=clamp((points[0][0]+points[1][0])/2,w/2+5,W-w/2-5);
       const y=clamp(Math.min(points[0][1],points[1][1])-38,12,H-42);
@@ -447,7 +527,7 @@
         room.defend=true;G.shieldCd=10;playClip('shield');
       }
     },
-    leave, tick, hud
+    leave, tick, hud, scanFrame
   };
   addEventListener('pagehide',()=>{if(room)leave();});
 })();

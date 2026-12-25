@@ -302,6 +302,30 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 @media(max-height:460px){#rooms #arConsent{grid-column:1/-1;margin:4px 0;padding:7px 10px;font-size:12px}
   #hud.ar #mpLive{max-width:34%;font-size:11px}
   #rooms #roomReady{grid-column:1/-1}}
+#arScan{position:absolute;inset:0;background:linear-gradient(#04162170,transparent 25%,transparent 68%,#04162190)}
+#arScan svg{position:absolute;inset:0;pointer-events:none}
+#scanOutline{fill:#31dfbc18;stroke:#53ffdf;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #07121c)}
+#scanTop,#scanBottom{position:absolute;left:50%;translate:-50% 0;width:min(460px,94%);background:#08141deb;border:1px solid #ffffff30;border-radius:14px;padding:12px}
+#scanTop{top:calc(12px + var(--t));display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 14px;gap:8px}
+#scanName{color:#7ef6de;overflow-wrap:anywhere}
+#scanBottom{bottom:calc(14px + var(--b));text-align:center;font-weight:650;font-size:15px}
+#scanBottom .bar{height:5px;margin:12px 0}
+#arScan button,#arVerify{background:#263844;border-radius:9px;font-size:14px;font-weight:750;padding:10px 14px;min-height:44px}
+#scanBottom .row button{flex:1}
+#scanBottom .row #scanOK{flex:1.8}
+#arScan button:disabled{opacity:.75}
+#arScan #scanOK,#arVerify{background:#59efd3;color:#051a20}
+#arScan #scanOK:disabled{background:#285251;color:#b9d8d8}
+#scanGuide{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(44vw,32vh);height:min(58vw,41vh);border:2px dashed #ffffffe0;border-radius:22%;box-shadow:0 0 0 1px #06151855}
+#scanGuide i{position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:7px;height:7px;border:1px solid #10252b;border-radius:50%;background:white}
+#arVerify{position:absolute;left:50%;translate:-50% 0;bottom:calc(98px + var(--b));max-width:44%;box-shadow:0 3px 10px #0005}
+@media(max-height:480px){
+ #scanTop{top:calc(4px + var(--t));font-size:14px}
+ #scanBottom{bottom:calc(4px + var(--b));width:min(580px,92%);padding:7px 10px;font-size:13px}
+ #scanBottom .bar{margin:6px 0}
+ #arScan button{min-height:36px;padding:6px 12px}
+ #arVerify{bottom:calc(16px + var(--b))}
+}
 </style>
 </head>
 <body>
@@ -310,7 +334,18 @@ input[type=range]{width:120px;accent-color:var(--orange)}
   <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="cv" aria-label="Khung hình trò chơi"></canvas>
 
+  <section id="arScan" hidden>
+    <svg width="100%" height="100%" aria-hidden="true"><polygon id="scanOutline"/></svg>
+    <div id="scanTop"><strong id="scanName"></strong><button id="scanExit"></button></div>
+    <div id="scanGuide" aria-hidden="true"><i></i></div>
+    <div id="scanBottom">
+      <div id="scanText" role="status"></div>
+      <div class="bar"><i id="scanBar"></i></div>
+      <div class="row"><button id="scanAgain"></button><button id="scanOK" disabled></button></div>
+    </div>
+  </section>
   <div id="hud" hidden>
+    <button id="arVerify" hidden></button>
     <div class="top">
       <div class="plate" id="lifeBox"><span id="hp" aria-label="Máu">100</span><div class="bar"><i id="life"></i></div><span id="wave">Đợt 1</span></div>
       <div class="plate" id="scoreBox"><div id="score">0</div><div id="combo"></div><div id="comboBar"></div></div>
@@ -1273,6 +1308,7 @@ function frame(now) {
   real = (now - last) / 1000 || 0; const dt = Math.min(.05, real); last = now;
   applyDrag();
   if (mode === 'play') { let k = 1; if (G.slow > 0) { G.slow -= dt; k = .3; } update(dt * k); if (mode === 'play') hud(); }
+  if (mode==='rooms') window.mp?.scanFrame(real);
   draw(now); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1451,7 +1487,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
-<script src="rooms.js?v=ar1" defer></script>
+<script src="rooms.js?v=ar2" defer></script>
 <script src="leaderboards.js" defer onerror="document.getElementById('openRanks').hidden=document.getElementById('resultRanks').hidden=true"></script>
 <script type="module" src="gfx.js?v=4" onerror="window.GFXfail = true"></script>
 </body>
