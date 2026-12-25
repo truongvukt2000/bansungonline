@@ -6,7 +6,7 @@ Game bắn drone chạy trên trình duyệt: điện thoại là súng laser, c
 
 - Mở bằng Safari (iPhone) hoặc Chrome (Android), cho phép camera và cảm biến chuyển động.
 - Đứng yên một chỗ, chỉ xoay người. Chơi trong phòng riêng, đủ sáng.
-- Trên máy tính: kéo chuột để xoay, phím cách để bắn, R nạp đạn, Shift ngắm, Q khiên, E là EMP.
+- Trên máy tính: rê chuột để xoay, chuột trái hoặc Space để bắn, giữ chuột phải hoặc Shift để ngắm. R nạp đạn, Q bật khiên, E dùng EMP, T bỏ qua hướng dẫn. Esc hoặc P để tạm dừng và trả con trỏ. Nếu trình duyệt chưa khóa chuột, bấm một lần vào khung chơi để thử lại.
 
 ## Có gì trong game
 

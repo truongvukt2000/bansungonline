@@ -300,24 +300,97 @@ function gunParts(id = 'pistol') {
   // đèn/laser gắn dưới nòng
   b.add('gun', oct(2.3,1.9,.4,4.6,.2), [0,-5.1,-15]).add('metal', tor(.68,.14,TAU,20), [0,-5.1,-17.4]);
   }
-  // kính ngắm phản xạ
-  b.add('gun', oct(2.9,.9,.2,4.6,.1), [0,2.0,-3.7]).both('steel', cyl(.3,.3,.3,12), [1.5,2.0,-2.6], [0,0,PI/2]).both('steel', cyl(.3,.3,.3,12), [1.5,2.0,-4.8], [0,0,PI/2]);
-  const fr = (w, h, c) => [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c]];
-  b.add('gun', poly(fr(3.5,3.1,.8), 1.5, .12, [fr(2.8,2.3,.55)]), [0,3.85,-4.9], [-.06,0,0]);
-  b.add('dark', box(1.4,.7,1.6,.15), [0,2.6,-2.4]);
+  // Thước ngắm cơ thấp trên súng ngắn.
+  if (pistol) {
+    s.add('dark',box(2.76,.33,1.38,.1),[0,1.64,-1.25]);
+    s.both('gun',oct(.89,.72,.17,1.08),[.91,1.97,-1.22]);
+    s.both('glow',cyl(.085,.085,.06,12),[.79,2.08,-.65],[PI/2,0,0]);
+    s.add('glow',cyl(.095,.095,.06,12),[0,2.11,-17.11],[PI/2,0,0]);
+    b.add('gun',oct(3.24,.98,.22,2.44),[0,-1.97,.17]);
+    b.add('metal',box(1.42,.56,.25,.08),[0,-1.94,1.4]);
+  } else {
+    // kính ngắm phản xạ
+    b.add('gun', oct(2.9,.9,.2,4.6,.1), [0,2.0,-3.7]).both('steel', cyl(.3,.3,.3,12), [1.5,2.0,-2.6], [0,0,PI/2]).both('steel', cyl(.3,.3,.3,12), [1.5,2.0,-4.8], [0,0,PI/2]);
+    const fr = (w, h, c) => [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c]];
+    b.add('gun', poly(fr(3.5,3.1,.8), 1.5, .12, [fr(2.8,2.3,.55)]), [0,3.85,-4.9], [-.06,0,0]);
+    b.add('dark', box(1.4,.7,1.6,.15), [0,2.6,-2.4]);
+  }
   // ngắm trước
   if (pistol) s.add('dark', box(.42,.8,.9,.1), [0,1.9,-17.6]);
-  // bàn tay đeo găng, tính theo trục báng súng
-  const G = M4([0,-8.1,-1.3], [-.3,0,0]), put = (mat, geo, lp, lr = [0,0,0], ls = 1) => b.add(mat, geo.clone().applyMatrix4(G.clone().multiply(M4(lp, lr, ls))));
-  const finger = (y, r, pts, plate) => { put('glove', horn(pts, r, .86, 20, 12), [0,y,0]); const e = pts[pts.length-1]; put('glove', sph(r*.86,14,10), [e[0],e[1]+y,e[2]]); if (plate) put('pad', box(r*1.5,r*1.35,1.5,.18), [-1.95,y+.02,-2.05], [0,.75,0], [.45,1,1]); };
-  for (const [y, r, e] of [[1.75,.88,.9],[.1,.9,1.1],[-1.55,.86,.9],[-3.05,.76,.4]]) finger(y, r, [[1.4,.1,2],[1.85,0,-1.2],[1.0,0,-3],[-.9,0,-3.05],[-2.05,-.05,-1.7],[-2.1,-.12,e]], true);
-  finger(3.9, .72, [[1.4,-.4,2],[1.95,-.1,-1.5],[1.9,.25,-4.4],[.9,.3,-5.6]]);
-  finger(4.0, .95, [[1.3,-1.2,3],[-.5,-.4,3.3],[-1.9,.1,1.9],[-2.25,.35,-.6],[-2.1,.4,-2.7]]);
-  put('glove', sph(1,24,18), [1.1,-.2,2.3], [0,0,0], [2,4.7,2.1]); put('glove', sph(1,20,14), [.1,2.7,2.8], [0,0,0], [1.7,1.7,1.3]);
-  put('pad', box(2.6,3,.7,.25), [1.2,.2,4.15], [.05,.1,0]);
-  put('glove', horn([[1,-2.5,2.4],[1.6,-6,4.6],[2.6,-10,8],[4,-16,14]], 2.25, 1.35, 16, 18), [0,0,0]);
-  put('pad', tor(2.35,.42,TAU,28), [1.65,-6.2,4.8], [1.0,.15,0]); put('sleeve', horn([[1.8,-7,5.3],[2.8,-11,8.7],[4.4,-17,15]], 2.75, 1.3, 12, 18), [0,0,0]);
-  return { b, s, muzzle, travel, cellY };
+  // Găng tay trong hệ trục súng. Mỗi tiết diện gồm [y,x,z,bán ngang,bán sâu].
+  // Nội suy đường cong xuyên qua cổ tay, gò ngón cái và kẽ ngón trỏ.
+  function glove(rows, side) {
+    const path = new CatmullRomCurve3(rows.map(([y,x,z]) => new Vector3(x,y,z)),false,'catmullrom',.4);
+    const widths = new CatmullRomCurve3(rows.map(([, , ,w,d]) => new Vector3(w,d,0)),false,'catmullrom',.4);
+    const mesh = new BufferGeometry(), v = [], faces = [], n = 36, count = 52;
+    function point(t,a,extra=0) {
+      const p = path.getPoint(t), r = widths.getPoint(t), u = Math.cos(a), w = Math.sin(a);
+      // Nếp gấp xiên trên da, siết chặt hơn ở cổ tay.
+      const h = p.y + .68*u*side + .14*Math.sin(a*3+t*9);
+      const crease = .060*Math.sin(h*5+a*2)+.026*Math.sin(h*9-a)+.025*Math.sin(a*7+t*17)
+        - .095*Math.exp(-(((h+6.3)*5)**2)) - .085*Math.exp(-(((h+8.4)*4)**2));
+      const k = extra + crease*Math.sin(PI*t);
+      return [p.x+(r.x+k)*u,p.y,p.z+(r.y+k)*w-side*.38*u];
+    }
+    for (let i=0;i<=count;i++) for (let j=0;j<n;j++) {
+      v.push(...point(i/count,TAU*j/n));
+      const k=i*n+j, next=i*n+(j+1)%n;
+      if (i) faces.push(k-n,k,next,k-n,next,next-n);
+    }
+    mesh.setAttribute('position',new BufferAttribute(new Float32Array(v),3));
+    mesh.setIndex(faces); mesh.computeVertexNormals();
+    b.add('glove',mesh);
+    // Đai cổ tay ôm theo bề mặt da, có hai đường viền nổi.
+    const strap = [], triangles = [];
+    const bands = [[.158,-.05],[.162,.16],[.17,.21],[.176,.15],[.244,.15],[.25,.21],[.258,.16],[.262,-.05]];
+    bands.forEach(([t,r],i) => {
+      for (let j=0;j<n;j++) {
+        strap.push(...point(t,TAU*j/n,r));
+        const k=i*n+j, next=i*n+(j+1)%n;
+        if(i) triangles.push(k-n,k,next,k-n,next,next-n);
+      }
+    });
+    const cuff = new BufferGeometry();
+    cuff.setAttribute('position',new BufferAttribute(new Float32Array(strap),3));
+    cuff.setIndex(triangles); cuff.computeVertexNormals(); b.add('pad',cuff);
+    // Viền ráp da chạy dọc mu bàn tay, chỉ may chìm.
+    for (const angle of (side>0 ? [.53,2.54] : [.65,1.98])) {
+      const seam = (t,shift) => point(t,PI/2+side*(angle-1.57+.24*Math.sin(6*t)+shift),.026);
+      const line = Array.from({length:30},(_,i)=>seam(.19+i*.025,0));
+      b.add('pad',horn(line,.052,.77,42,6));
+      for(let i=0;i<24;i++) {
+        const t=.23+i*.027;
+        b.add('welt',horn([seam(t,.055),seam(t+.008,.055),seam(t+.016,.055)],.017,1,2,4));
+      }
+    }
+  }
+  glove([[-18,6.4,14,3.7,4],[-12,3.6,8.6,3.24,3.5],[-9,2.54,5.65,3,3.3],
+    [-7,1.98,3.37,3.1,3.52],[-5.3,1.36,1.94,3.12,3.45],[-4.3,.94,1.08,3.14,3.28],
+    [-3.45,.58,.45,2.99,2.94],[-2.88,.33,.12,2.65,2.56],[-2.4,.12,-.21,1.7,1.86],[-2.28,0,-.45,.06,.08]],1);
+  glove([[-18,-7.5,11,3.8,4],[-12,-4,6,3.1,3.6],[-9,-3.26,2.6,2.89,3.4],
+    [-7,-3.21,.17,2.57,3.86],[-5.45,-3.21,-1.37,2.26,3.66],[-4.38,-3.26,-2.09,1.83,3.1],
+    [-3.67,-3.12,-2.46,1.39,2.45],[-3.24,-2.97,-2.4,.96,1.6],[-3.06,-2.7,-2.2,.06,.06]],-1);
+  function finger(pts,r,taper,mat='glove') {
+    b.add(mat,horn(pts,r,taper,18,12)).add(mat,sph(r*taper,14,10),pts[pts.length-1]);
+  }
+  // Ngón trỏ ôm cò, ba ngón dưới ôm báng và bốn ngón tay đỡ ôm bên ngoài.
+  finger([[2,-4.7,0],[2.16,-4.1,-2.8],[1.72,-4.3,-5.15],[.1,-4.47,-6.22]],.91,.77);
+  for (let i=0;i<3;i++) {
+    const y=-6.55-i*1.65,z=i*.48;
+    finger([[2,y,.3+z],[2.15,y,-3+z],[.42,y,-4.48+z],[-1.72,y,-3.79+z],[-2,y,-1.44+z]],.96-i*.04,.81);
+  }
+  for(let i=0;i<4;i++){
+    const y=-6.4-i*1.54,z=i*.4;
+    finger([[-4,y,-2+z],[-3.45,y,-4.35+z],[-1.15,y,-5.85+z],[1.47,y,-5.47+z],[2.93,y,-3.27+z]],.9-i*.04,.86);
+  }
+  // Hai ngón cái xếp chồng dọc thân súng.
+  finger([[-3.26,-4.81,-1.2],[-3.8,-4.14,-3.9],[-3.08,-3.48,-6.19],[-2.31,-3.25,-8.26]],1.18,.69);
+  // Củ ngón cái chuyển dần xuống gò bàn tay, đầu ngón áp sát thân.
+  const thumb = [[2.43,-8.61,4.69],[1.79,-6.98,4.32],[.87,-5.55,3.81],
+    [-.24,-4.41,2.86],[-1.56,-3.81,1.98],[-2.48,-3.27,.45],[-2.69,-2.94,-1.88],[-2.32,-2.97,-4.45]];
+  finger(thumb,1.96,.47,'pad');
+  b.add('welt',horn([[-1.17,-2.98,2.98],[-2.37,-2.78,2.09],[-3.29,-2.69,.82],[-3.71,-2.63,-1],[-3.34,-2.67,-3.42]],.038,.64,24,6));
+  return { b, s, pistol, muzzle, travel, cellY };
 }
 
 /* ================= Lõi ================= */
@@ -460,24 +533,25 @@ function create() {
     steel: std({ vertexColors: true, color: '#6d737a', metalness: .9, roughness: .66, roughnessMap: X.metalRough, bumpMap: X.metalRough, bumpScale: .25 }), gun: std({ vertexColors: true, color: '#4d5359', metalness: .8, roughness: .7, map: X.armorMap, roughnessMap: X.armorRough }),
     dark: std({ color: '#0e0f11', metalness: .4, roughness: .7 }), metal: std({ color: '#a4672f', metalness: 1, roughness: .42, roughnessMap: X.metalRough }), poly: std({ vertexColors: true, color: '#4a4338', metalness: .05, roughness: .8, bumpMap: X.polyBump, bumpScale: 1.4 })
   };
-  X.fabric.repeat.set(5, 5); gm.glove = std({ color: '#2e3134', roughness: .9, bumpMap: X.fabric, bumpScale: 1.1 }); gm.pad = std({ color: '#26282b', roughness: .55, metalness: .1, bumpMap: X.polyBump, bumpScale: .8 }); gm.sleeve = std({ color: '#5a5a46', roughness: .95, bumpMap: X.fabric, bumpScale: .7 });
+  gm.glove = std({ color: '#1d2025', roughness: .55, bumpMap: X.polyBump, bumpScale: .82 });
+  gm.pad = std({ color: '#1c1e23', roughness: .51, bumpMap: X.polyBump, bumpScale: .62 });
+  gm.welt = std({ color: '#6b6d70', roughness: .82 });
   gm.shell = std({ color: '#a8231a', roughness: .5 }); gm.glow = new MeshBasicMaterial({ color: '#ff8a2e', toneMapped: false });
   const cells = [];
-  (() => {
-    for (let i = 0; i < 6; i++) { const m = new Mesh(box(1.05,.5,.62,.1), new MeshBasicMaterial({ toneMapped: false })); m.position.set(0, .72, -7.5 - i*1.2 + .0); slide.add(m); cells.push(m); }
-    const lens = new Mesh(new CircleGeometry(1.3, 24), new MeshPhysicalMaterial({ color: '#ff7a3a', transparent: true, opacity: .13, roughness: .03, metalness: 0, clearcoat: 1 })); lens.scale.set(1.05, .86, 1); lens.position.set(0, 3.85, -4.9); gun.add(lens);
-    const dot = new Sprite(glowMat('#ff2a1a')); dot.position.set(0, 3.85, -5); dot.scale.setScalar(.55); gun.add(dot);
-  })();
+  for (let i = 0; i < 6; i++) { const m = new Mesh(box(1.05,.5,.62,.1), new MeshBasicMaterial({ toneMapped: false })); m.position.set(0, .72, -7.5 - i*1.2 + .0); slide.add(m); cells.push(m); }
+  const lens = new Mesh(new CircleGeometry(1.3, 24), new MeshPhysicalMaterial({ color: '#ff7a3a', transparent: true, opacity: .13, roughness: .03, metalness: 0, clearcoat: 1 })); lens.scale.set(1.05, .86, 1); lens.position.set(0, 3.85, -4.9); gun.add(lens);
+  const dot = new Sprite(glowMat('#ff2a1a')); dot.position.set(0, 3.85, -5); dot.scale.setScalar(.55); gun.add(dot);
   // bốn khẩu súng dùng chung tay cầm; dựng khi cần rồi giữ lại
   const models = {}; let cur = null; const accent = new Color('#ff8a2e');
-  const SKINS = { base: ['#6d737a','#4d5359','#4a4338','#ff8a2e'], blue: ['#4f6f8f','#2f4a66','#2b2f35','#5fd0ff'], red: ['#8c3a30','#4a2320','#26231f','#ffb03a'], jungle: ['#66705a','#454d38','#3a3a28','#b8ff5a'], ice: ['#c3ccd4','#8d99a3','#3a4148','#7fe8ff'], gold: ['#d9a53a','#a87820','#1d1a16','#fff0a8'] };
+  const SKINS = { base: ['#41464c','#333941','#212327','#ff8a2e'], blue: ['#4f6f8f','#2f4a66','#2b2f35','#5fd0ff'], red: ['#8c3a30','#4a2320','#26231f','#ffb03a'], jungle: ['#66705a','#454d38','#3a3a28','#b8ff5a'], ice: ['#c3ccd4','#8d99a3','#3a4148','#7fe8ff'], gold: ['#d9a53a','#a87820','#1d1a16','#fff0a8'] };
   function model(id) {
     if (models[id]) return models[id]; const { b, s, ...info } = gunParts(id), all = [], hand = [];
-    for (const [src, to] of [[b.merged(), gun], [s.merged(), slide]]) for (const [k, g] of Object.entries(src)) { const m = new Mesh(g, gm[k]); m.castShadow = m.receiveShadow = k !== 'glow'; m.visible = false; to.add(m); (['glove','pad','sleeve'].includes(k) ? hand : all).push(m); }
+    for (const [src, to] of [[b.merged(), gun], [s.merged(), slide]]) for (const [k, g] of Object.entries(src)) { const m = new Mesh(g, gm[k]); m.castShadow = m.receiveShadow = k !== 'glow'; m.visible = false; to.add(m); (['glove','pad','welt'].includes(k) ? hand : all).push(m); }
     return models[id] = { ...info, all, hand };
   }
   function setGun(id, skin) {
     const m = model(id), c = SKINS[skin] || SKINS.base; if (cur && cur !== m) for (const x of [...cur.all, ...cur.hand]) x.visible = false; cur = m; for (const x of [...m.all, ...m.hand]) x.visible = true;
+    lens.visible = !m.pistol; dot.visible = !m.pistol;
     gm.steel.color.set(c[0]); gm.gun.color.set(c[1]); gm.poly.color.set(c[2]); accent.set(c[3]); gm.glow.color.copy(accent).multiplyScalar(1.3); cells.forEach(x => x.position.y = m.cellY);
     gunFlash.position.z = m.muzzle - 1.5; muzzleL.position.z = m.muzzle - 2;
   }
@@ -510,8 +584,8 @@ function create() {
     if (avg > .023 && ratio > 1) { prev = avg; ratio = Math.max(1, ratio - .4); sw = 0; } else prev = 0;
   }
 
-  const POSE = { x: 2.6, y: -9.6, z: -42, lx: 6, ly: -8.2, pitch: .17, yaw: .27, roll: -.05 }; // vị trí cầm súng
-  const demo = { ph: 0, shot: 9, vy: 0 }; let demoM = null, sway = [0,0], lastF = null, gx = 0;
+  const POSE = { x: 1.05, y: -9.65, z: -47, lx: 5.8, ly: -6.7, pitch: .107, yaw: .146, roll: -.025 }; // vị trí cầm súng
+  const demo = { ph: 0, shot: 9, vy: 0 }; let demoM = null, sway = [0,0], lastF = null;
   const api = { POSE, muzzle: { x: 0, y: 0 }, boom, hit, smokeAt, renderer: R, scene, gunScene, defs, get ratio() { return ratio; },
     setGun, SKINS: Object.keys(SKINS),
     snap(w, h, list, tint) { // chụp ảnh cảnh dựng sẵn cho thẻ chia sẻ; không bao giờ chứa hình camera
@@ -562,12 +636,19 @@ function create() {
       if (s.gun) {
         const g = s.gun, land = s.W > s.H, kick = g.kick; gunCam.aspect = s.W/s.H; gunCam.fov = land ? 34 : 46; gunCam.setViewOffset(s.W, s.H, -s.sx*.4, -s.sy*.4, s.W, s.H); gunCam.updateProjectionMatrix();
         if (lastF) { const yaw = Math.atan2(f[0], f[1]), dy = Math.atan2(Math.sin(yaw - lastF[0]), Math.cos(yaw - lastF[0])), dp = f[2] - lastF[1]; const c = 1 - Math.exp(-s.adt*9); sway[0] = lerp(sway[0], clamp(-dy*26, -2.2, 2.2), c); sway[1] = lerp(sway[1], clamp(-dp*22, -1.6, 1.6), c); lastF = [yaw, f[2]]; } else lastF = [Math.atan2(f[0], f[1]), f[2]];
-        const side = g.left ? 1 : -1; gunHold.scale.x = screen3.scale.x = -side; gx = lerp(gx, side*(land ? POSE.lx : POSE.x), .2); const rl = g.reload, dip = Math.sin(clamp(rl, 0, 1)*PI), br = Math.sin(s.t*1.6)*.09;
-        gunHold.position.set(gx + sway[0], (land ? POSE.ly : POSE.y) + br + sway[1] - dip*7 - (g.aim ? 1.4 : 0), POSE.z + kick*2.4 + dip*3);
-        gunHold.rotation.set(POSE.pitch + kick*.075 + dip*.5 + sway[1]*.02, side*POSE.yaw - sway[0]*.03, side*POSE.roll + sway[0]*.05 + dip*side*-.75);
+        const side = g.left ? -1 : 1, ads = clamp(g.ads,0,1), hip = 1-ads;
+        gunHold.scale.x = screen3.scale.x = side;
+        const rl = g.reload, dip = Math.sin(clamp(rl,0,1)*PI), br = g.calm ? 0 : Math.sin(s.t*1.6)*.082;
+        // Đưa đường ngắm của vũ khí đang dùng về tâm camera.
+        const gx = side*(land ? POSE.lx : POSE.x)*hip;
+        const z = land ? POSE.z : -Math.max(51, Math.min(70, 28*s.H/s.W));
+        const sight = cur.pistol ? 2.55 : 3.85;
+        const sx = g.calm ? 0 : sway[0]*hip, sy = g.calm ? 0 : sway[1]*hip;
+        gunHold.position.set(gx+sx, lerp((land ? POSE.ly : POSE.y)+br-(cur.pistol ? 0 : 1.45),-sight,ads)+sy-dip*6, z+kick*1.6+dip*3+ads*9);
+        gunHold.rotation.set(POSE.pitch*hip+kick*.045+dip*.42+sy*.02, side*(land ? POSE.yaw : .085)*hip-sx*.025, side*(POSE.roll*hip+dip*.65)+sx*.04);
         slide.position.z = kick > .15 ? kick*cur.travel : 0; if (rl > .55 && rl < .8) slide.position.z = cur.travel*.9;
         const lit = rl > 0 ? Math.floor(rl*7) : Math.ceil(g.ammo/g.mag*6), low = g.ammo/g.mag <= .25; cells.forEach((c, i) => c.material.color.set(i < lit ? (low && !rl ? '#ff3b22' : accent) : '#1c1613').multiplyScalar(i < lit ? 1.35 : 1));
-        for (const x of cur.hand) x.visible = true; dot.visible = true; const txt = rl > 0 ? '--' : '' + g.ammo; if (txt + low !== shown) { shown = txt + low; sg.fillStyle = '#0a0705'; sg.fillRect(0,0,128,72); sg.fillStyle = low || rl ? '#ff4a2e' : '#ffa24a'; sg.font = '700 58px ui-monospace,Menlo,monospace'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(txt, 64, 39); scrTex.needsUpdate = true; }
+        for (const x of cur.hand) x.visible = true; dot.visible = !cur.pistol; const txt = rl > 0 ? '--' : '' + g.ammo; if (txt + low !== shown) { shown = txt + low; sg.fillStyle = '#0a0705'; sg.fillRect(0,0,128,72); sg.fillStyle = low || rl ? '#ff4a2e' : '#ffa24a'; sg.font = '700 58px ui-monospace,Menlo,monospace'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(txt, 64, 39); scrTex.needsUpdate = true; }
         const fl = g.flash; gunFlash.visible = fl > 0; gunFlash.material.opacity = fl * (g.calm ? .45 : 1); if (fl > .9) gunFlash.material.rotation = rnd(0, TAU); gunFlash.scale.setScalar(9 + fl*7); muzzleL.intensity = fl * (g.calm ? 60 : 200);
         gunHold.updateMatrixWorld(true); v2.set(0, 0, cur.muzzle).applyMatrix4(gun.matrixWorld).project(gunCam); api.muzzle.x = (v2.x*.5+.5)*s.W; api.muzzle.y = (-v2.y*.5+.5)*s.H;
         R.clearDepth(); R.render(gunScene, gunCam);

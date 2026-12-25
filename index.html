@@ -59,24 +59,41 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   border-radius:14px;padding:12px 14px;font-weight:600;line-height:1.35;display:flex;gap:12px;align-items:center;justify-content:space-between}
 #coach button{background:none;text-decoration:underline;font-size:14px;padding:10px 4px;white-space:nowrap}
 
-.pad{position:absolute;bottom:calc(18px + var(--b));width:176px;height:196px}
-.pad.L{left:calc(16px + var(--l))}.pad.R{right:calc(16px + var(--r))}
-.lefty .pad.L{left:auto;right:calc(16px + var(--r))}.lefty .pad.R{right:auto;left:calc(16px + var(--l))}
+/* Cụm điều khiển né vùng giữa màn hình và đảo bên theo tay thuận. */
+#pads{--main:clamp(80px,24vw,104px);--aux:clamp(54px,15vw,64px);--edge:clamp(12px,4vw,34px)}
+.pad{position:absolute;bottom:calc(var(--b) + clamp(20px,5vh,52px));width:var(--main);height:var(--main)}
+.pad.L,.lefty .pad.R{left:calc(var(--l) + var(--edge));right:auto}
+.pad.R,.lefty .pad.L{right:calc(var(--r) + var(--edge));left:auto}
 .lefty .pad,.lefty .pad .ctl{transform:scaleX(-1)}
-.ctl{--p:0;--c:var(--teal);position:absolute;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;font-size:12px;font-weight:700;line-height:1.1;
-  background:radial-gradient(closest-side,var(--ink) 88%,transparent 89%),conic-gradient(var(--c) calc(var(--p)*1turn),#070809 0)}
-.ctl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
-.ctl:active,.ctl.on{scale:.93}
-.ctl:disabled{color:#878f97}
-#fire{width:108px;height:108px;right:0;bottom:0;--c:var(--paper);color:var(--ink);font-size:21px;font-weight:800;
-  background:radial-gradient(closest-side,var(--orange) 90%,transparent 91%),conic-gradient(var(--c) calc(var(--p)*1turn),#a63c10 0)}
-#ammo{font-size:15px;font-variant-numeric:tabular-nums}
-#fire.low{--c:var(--gold)}
-#emp{width:64px;height:64px;right:4px;bottom:126px;--c:var(--gold)}
-#reload{width:56px;height:56px;right:78px;bottom:122px}
-#aim{width:88px;height:88px;left:0;bottom:0;font-size:13px}
-#aim.on{background:var(--paper);color:var(--ink)}
-#shield{width:66px;height:66px;left:4px;bottom:106px}
+.ctl{--p:0;--c:#47e5d4;position:absolute;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;
+  font-size:11px;font-weight:650;line-height:1.15;color:white;text-shadow:0 1px 3px #000;
+  background:linear-gradient(150deg,#24313bcf,#0b1017d6);width:var(--aux);height:var(--aux);
+  box-shadow:0 0 0 1px #06101a85,0 3px 10px #0005,inset 0 0 0 1.5px #ffffff80;transition:scale .1s}
+.ctl::before{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(var(--c) calc(var(--p)*1turn),transparent 0);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),black calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),black calc(100% - 3px))}
+.ctl svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
+.ctl:active{scale:.93}
+.ctl:disabled{color:#acb6c0;background:#10171ed9;box-shadow:inset 0 0 0 1px #ffffff47}
+#fire,#aim{bottom:0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:800}
+#fire{width:var(--main);height:var(--main);right:0;--c:#fff1cc;background:radial-gradient(circle,#ed5219ed 57%,#922a0cee 58%,#2a100ee6 62%);box-shadow:0 0 0 2px #11192394,0 3px 16px #0006}
+#fire svg{width:28px;height:28px;margin:0}
+#ammo{font-size:14px;font-variant-numeric:tabular-nums}
+#fire.low{--c:#ffcf36;color:#fff3b8}
+#aim{width:calc(var(--main)*.87);height:calc(var(--main)*.87);left:0;bottom:6%;box-shadow:inset 0 0 0 2px #fff9,inset 0 0 0 6px #121b22b3,inset 0 0 0 7px #ffffff38}
+#aim svg{width:32px;height:32px}
+#aim.on,#shield.active{background:#095150e6;color:#8effed;box-shadow:inset 0 0 0 2px #55ffe3}
+#shield{left:0;bottom:calc(100% + 12px)}
+#reload{right:0;bottom:calc(100% + 12px)}
+#emp{--c:#ffcc56;right:calc(var(--aux) + 12px);bottom:calc(100% + 23px)}
+.ctl kbd,#pause kbd{display:none}
+@media(orientation:portrait){
+  #emp{right:0;bottom:calc(100% + var(--aux) + 24px)}
+}
+@media(max-height:480px){
+  #pads{--main:82px;--aux:54px;--edge:22px}
+  .pad{bottom:calc(var(--b) + 14px)}
+  #emp{bottom:calc(100% + 8px)}
+}
 .hint{animation:hint .8s infinite alternate}
 @keyframes hint{to{box-shadow:0 0 0 9px var(--paper)}}
 
@@ -137,9 +154,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 .card i{flex:none;width:52px;height:42px;border-radius:12px;background:var(--orange);display:grid;place-content:center;font-style:normal;font-size:15px}
 .card:disabled{opacity:.6}
 @media (max-height:460px){
-  #msg{top:18%}.pad{height:170px;bottom:calc(10px + var(--b))}
-  #fire{width:92px;height:92px}#emp{bottom:104px;width:58px;height:58px}#reload{right:70px;bottom:104px}
-  #aim{width:76px;height:76px}#shield{bottom:90px;width:60px;height:60px}
+  #msg{top:26%}
   .screen{padding-top:calc(14px + var(--t));padding-bottom:calc(14px + var(--b))}
   #start>div,#guns>div,#over>div{max-width:none;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start}
   #start,#guns{background:linear-gradient(90deg,rgba(12,14,16,.35),rgba(12,14,16,.35) 40%,var(--ink) 60%)}
@@ -152,6 +167,64 @@ input[type=range]{width:120px;accent-color:var(--orange)}
   #pick>div{max-width:680px}#cards{display:flex;gap:10px}.card{gap:10px;padding:10px;font-size:15px}.card i{width:46px;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.hint{animation:none;box-shadow:0 0 0 6px var(--paper)}}
+
+/* Thông tin trên nền camera sáng hoặc tối */
+.plate,#pause{background:linear-gradient(125deg,#0b121aed,#131c25ce);border:1px solid #ffffff35;border-radius:9px;box-shadow:0 3px 10px #0002}
+.top{gap:7px;align-items:flex-start}
+.plate{padding:6px 10px}
+#lifeBox{column-gap:6px}
+#hp,#score{font:800 20px/1.18 system-ui;font-variant-numeric:tabular-nums}
+#hp::before{content:"+";color:#53e6cc;margin-right:5px}
+#lifeBox .bar{height:8px;border-radius:2px;mask:repeating-linear-gradient(90deg,black 0 calc(10% - 2px),transparent 0 10%)}
+#wave,#combo{font-size:12px;line-height:16px;height:16px;white-space:nowrap}
+#scoreBox{min-width:76px;border-right:3px solid var(--orange)}
+#comboBar{height:2px}
+#pause{height:46px;width:46px;display:grid;place-content:center}
+#pause svg{width:20px;height:20px;fill:currentColor}
+#boss,#coach{top:calc(77px + var(--t))}
+#coach{background:#0b141dec;color:white;border:1px solid #ffffff36;border-left:3px solid var(--orange);font-size:14px;border-radius:8px;padding:6px 12px}
+#coach button{color:#ffac78;text-decoration:none;font-weight:800;min-height:44px}
+@media(max-height:460px){
+  #boss,#coach{top:calc(12px + var(--t));width:min(34%,330px)}
+  #coach{padding:4px 8px;gap:4px;font-size:12px}
+  #lifeBox{max-width:27%}
+  #boss{font-size:12px}
+  #msg{font-size:23px}#msg.num{font-size:54px}
+}
+@media(max-width:359px){.top{left:9px;right:9px}.plate{padding:6px}#wave,#combo{font-size:11px}}
+/* Phím tắt trên máy tính */
+.desktop #pads .pad{display:flex;gap:10px;align-items:end;transform:none;width:auto;height:auto;bottom:24px}
+.desktop #pads .pad.L{left:24px;right:auto}.desktop #pads .pad.R{right:24px;left:auto}
+.desktop #pads .pad .ctl{position:relative;inset:auto;transform:none;width:56px;height:56px;font-size:11px;text-transform:none;letter-spacing:0}
+.desktop .ctl kbd,.desktop #pause kbd{display:block;position:absolute;top:-10px;left:50%;transform:translateX(-50%);font:700 10px/16px system-ui;padding:0 5px;border-radius:4px;color:#f5f7fb;background:#1a252f;border:1px solid #65727b;white-space:nowrap}
+.desktop #pause{position:relative}.desktop #pause kbd{top:auto;bottom:-9px}
+.desktop #pads .ctl svg{width:20px;height:20px;margin:4px 0 1px}
+.desktop #pads #fire{height:64px;width:64px}
+.desktop #pads #fire svg{display:none}
+.desktop #pads #fire kbd{top:-6px}
+.desktop #aim{box-shadow:inset 0 0 0 1px #a6b3bf}
+.desktop #coach{width:min(400px,44vw)}
+@media(max-height:460px){.desktop #coach{width:min(330px,34vw)}}
+@media(max-width:580px){
+  .desktop #pads .pad{gap:5px;bottom:12px}
+  .desktop #pads .pad.L{left:8px}.desktop #pads .pad.R{right:8px}
+  .desktop #pads .pad .ctl,.desktop #pads #fire{width:46px;height:46px;font-size:10px}
+  .desktop #pads #fire kbd{top:-12px}
+}
+/* Menu */
+.big,.plain,.day,.seg,.gun,.card{border-radius:9px}
+.big{background:linear-gradient(105deg,#ff8540,#ff6728);box-shadow:inset 0 1px 0 #ffffff61,0 3px 0 #9f380f;font-weight:850}
+.plain,.day,.seg{background:#1b252ef5;border:1px solid #ffffff29}
+.plain,#play{display:flex;align-items:center;justify-content:center;gap:10px}
+.day{color:white;border-left:3px solid var(--gold)}
+.day small{color:#c6d0d9}
+.seg button{border-radius:6px;min-height:44px}
+.seg [aria-pressed=true]{background:#394754;color:white;box-shadow:inset 0 -2px var(--orange)}
+#start svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#play svg{fill:currentColor}.day svg{color:var(--gold)}
+#start .grow{min-height:130px}
+@media(max-height:460px){#start .grow{min-height:0}}
+@media(hover:hover){.plain:hover,.day:hover,.seg button:hover{background:#354456}.big:hover{filter:brightness(1.12)}}
 </style>
 </head>
 <body>
@@ -164,7 +237,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <div class="top">
       <div class="plate" id="lifeBox"><span id="hp" aria-label="Máu">100</span><div class="bar"><i id="life"></i></div><span id="wave">Đợt 1</span></div>
       <div class="plate" id="scoreBox"><div id="score">0</div><div id="combo"></div><div id="comboBar"></div></div>
-      <button id="pause" aria-label="Tạm dừng">II</button>
+      <button id="pause" aria-label="Tạm dừng"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg><kbd>Esc</kbd></button>
     </div>
     <div id="boss" hidden>Trùm<div class="bar"><i id="bossLife"></i></div></div>
     <div id="msg" role="status"></div>
@@ -172,13 +245,13 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <div id="coach" hidden><span id="coachTxt" role="status"></span><button id="skip">Bỏ qua</button></div>
     <div id="pads">
       <div class="pad L">
-        <button class="ctl" id="shield"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/></svg><span id="shieldN">Khiên</span></button>
-        <button class="ctl" id="aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Ngắm</button>
+        <button class="ctl" id="shield"><kbd>Q</kbd><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/></svg><span id="shieldN">Khiên</span></button>
+        <button class="ctl" id="aim"><kbd>RMB</kbd><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Ngắm</button>
       </div>
       <div class="pad R">
-        <button class="ctl" id="emp"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg><span id="empN">EMP 2</span></button>
-        <button class="ctl" id="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg>Nạp</button>
-        <button class="ctl" id="fire">BẮN<span id="ammo">24</span></button>
+        <button class="ctl" id="emp"><kbd>E</kbd><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg><span id="empN">EMP 2</span></button>
+        <button class="ctl" id="reload"><kbd>R</kbd><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg>Nạp</button>
+        <button class="ctl" id="fire"><kbd>LMB</kbd><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l5-10 8-6 3-1-1 4-6 8-9 5zM9 10l4 5M5 15l4 4M3 10l2-3M14 21l3-2"/></svg>BẮN<span id="ammo">24</span></button>
       </div>
     </div>
   </div>
@@ -189,9 +262,9 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <p id="foe" hidden></p>
     <div class="grow"></div>
     <div class="seg" id="seg"><button data-cam="1">Phòng thật (camera)</button><button data-cam="0">Phòng ảo</button></div>
-    <button class="big" id="play">Bắt đầu chơi</button>
-    <button class="day" id="playDay"><span>Thử thách hôm nay<small id="dayTxt"></small></span><b id="dayBest"></b></button>
-    <div class="row"><button class="plain" id="openGuns">Kho súng</button><button class="plain" id="openSet">Cài đặt</button></div>
+    <button class="big" id="play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg>Bắt đầu chơi</button>
+    <button class="day" id="playDay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6M18 6h4q0 6-5 6M12 15v5M7 21h10"/></svg><span>Thử thách hôm nay<small id="dayTxt"></small></span><b id="dayBest"></b></button>
+    <div class="row"><button class="plain" id="openGuns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v6h-8l-2 3H8l-1 5H3l2-8H3zM8 12h5M15 6V4h4v2"/></svg>Kho súng</button><button class="plain" id="openSet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M9 3v6m6 6v6M3 12h12m4 0h2M17 9v6"/></svg>Cài đặt</button></div>
     <p class="note">Đứng yên, chỉ xoay người. Có chớp sáng; dừng lại nếu chóng mặt. Hình camera không được ghi hay gửi đi.</p>
   </div></section>
 
@@ -239,10 +312,10 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <button class="opt" role="switch" data-k="sound"><span>Âm thanh</span><span class="sw"></span></button>
     <button class="opt" role="switch" data-k="calm"><span>Giảm hiệu ứng<small>Bớt rung hình, chớp sáng và mảnh vỡ</small></span><span class="sw"></span></button>
     <button class="opt" role="switch" data-k="tut"><span>Hướng dẫn ở ván sau</span><span class="sw"></span></button>
-    <label class="opt"><span>Độ nhạy khi kéo</span><input type="range" id="sens" min="0.5" max="2.5" step="0.1"></label>
+    <label class="opt"><span>Độ nhạy góc nhìn</span><input type="range" id="sens" min="0.5" max="2.5" step="0.1"></label>
     <button class="opt" id="lang"><span>Ngôn ngữ / Language</span><span id="langN"></span></button>
     <details id="iosTip" hidden><summary>Chơi toàn màn hình trên iPhone</summary>Trong Safari, bấm Chia sẻ (iOS mới: nằm trong menu ở thanh địa chỉ), chọn Thêm vào MH chính, rồi mở game từ biểu tượng vừa tạo.</details>
-    <details id="keysTip" hidden><summary>Phím trên máy tính</summary>Kéo chuột để xoay, phím cách bắn, Shift ngắm, R nạp đạn, Q khiên, E là EMP, P tạm dừng.</details>
+    <details id="keysTip" hidden><summary>Phím trên máy tính</summary>Rê chuột để xoay. Chuột trái hoặc Space để bắn, chuột phải hoặc Shift để ngắm. R nạp đạn, Q khiên, E dùng EMP, P hoặc Esc tạm dừng.</details>
     <button class="big" id="closeSet" style="margin-top:22px">Xong</button>
   </div></section>
 </main>
@@ -264,14 +337,16 @@ const store = {
 
 /* ---------- Hai ngôn ngữ: chuỗi tiếng Việt là khóa ---------- */
 const EN = {
+  'Rê chuột':'Move the mouse','Ngắm vào drone và giữ chuột trái':'Aim at the drone and hold the left mouse button','Nhấn Q để bật khiên':'Press Q to activate your shield',
+  'Điểm':'Score',
   'Drone':'Drones','trong':'in my','phòng':'room','Máu':'Health','Khung hình trò chơi':'Game view','Tạm dừng':'Paused','Khiên':'Shield','Ngắm':'Aim','Nạp':'Load','BẮN':'FIRE','Trùm':'Boss','Bỏ qua':'Skip',
   'Phòng thật (camera)':'My room (camera)','Phòng ảo':'Virtual room','Bắt đầu chơi':'Play','Thử thách hôm nay':'Daily challenge','Kho súng':'Weapons','Cài đặt':'Settings','Xong':'Done',
   'Đứng yên, chỉ xoay người. Có chớp sáng; dừng lại nếu chóng mặt. Hình camera không được ghi hay gửi đi.':'Stand still and turn your body. Contains flashing lights; stop if you feel dizzy. Camera video is never recorded or sent.',
   'Nhiệm vụ hôm nay':"Today's missions",'Chọn một nâng cấp':'Pick an upgrade','Hết máu!':'You are down!','Tới đợt':'Wave reached','Drone hạ được':'Drones destroyed','Bắn trúng':'Accuracy','Chuỗi dài nhất':'Best streak',
   'Chơi lại':'Play again','Thách bạn bè':'Challenge friends','Màn hình đầu':'Home','Nhìn quanh trước khi chơi tiếp.':'Look around before you continue.','Chơi tiếp':'Resume','Đặt hướng đang nhìn làm phía trước':'Make this direction the front','Kết thúc ván':'End game',
-  'Tự động bắn':'Auto-fire','Bắn khi drone hoặc đạn nằm trong tâm':'Shoots when a drone or bolt is in the crosshair','Thuận tay trái':'Left-handed','Đổi nút BẮN sang bên trái':'Moves FIRE to the left side','Âm thanh':'Sound','Giảm hiệu ứng':'Reduce effects','Bớt rung hình, chớp sáng và mảnh vỡ':'Less shake, flashing and debris','Hướng dẫn ở ván sau':'Tutorial next game','Độ nhạy khi kéo':'Drag sensitivity','Ngôn ngữ / Language':'Language / Ngôn ngữ',
+  'Tự động bắn':'Auto-fire','Bắn khi drone hoặc đạn nằm trong tâm':'Shoots when a drone or bolt is in the crosshair','Thuận tay trái':'Left-handed','Đổi nút BẮN sang bên trái':'Moves FIRE to the left side','Âm thanh':'Sound','Giảm hiệu ứng':'Reduce effects','Bớt rung hình, chớp sáng và mảnh vỡ':'Less shake, flashing and debris','Hướng dẫn ở ván sau':'Tutorial next game','Độ nhạy góc nhìn':'Look sensitivity','Ngôn ngữ / Language':'Language / Ngôn ngữ',
   'Chơi toàn màn hình trên iPhone':'Play full screen on iPhone','Trong Safari, bấm Chia sẻ (iOS mới: nằm trong menu ở thanh địa chỉ), chọn Thêm vào MH chính, rồi mở game từ biểu tượng vừa tạo.':'In Safari tap Share (newer iOS: inside the address bar menu), choose Add to Home Screen, then open the game from the new icon.',
-  'Phím trên máy tính':'Keyboard controls','Kéo chuột để xoay, phím cách bắn, Shift ngắm, R nạp đạn, Q khiên, E là EMP, P tạm dừng.':'Drag to look, Space to fire, Shift to aim, R to reload, Q for shield, E for EMP, P to pause.',
+  'Phím trên máy tính':'Keyboard controls','Rê chuột để xoay. Chuột trái hoặc Space để bắn, chuột phải hoặc Shift để ngắm. R nạp đạn, Q khiên, E dùng EMP, P hoặc Esc tạm dừng.':'Move the mouse to look. Left click or Space to fire, right click or Shift to aim. R reloads, Q shields, E uses EMP, P or Esc pauses.',
   'Trùm xuất hiện!':'Boss incoming!','Đợt {0}':'Wave {0}','Đợt {0}, còn {1} drone':'Wave {0}, {1} left','Hướng dẫn':'Tutorial','Chuẩn bị':'Get ready','Chuỗi {0}':'Streak {0}','nạp':'load','Đang bật':'Active','Hỏng':'Broken','Hạ được trùm!':'Boss destroyed!','Sạch bóng drone':'Wave cleared',
   '{0} theo mũi tên để tìm drone':'{0} to follow the arrow and find the drone','Xoay người':'Turn around','Kéo màn hình':'Drag the screen','Đưa drone vào tâm và giữ BẮN':'Put the drone in the crosshair and hold FIRE','Đạn cam đang bay tới: bắn vỡ nó!':'An orange bolt is coming: shoot it down!','Không kịp bắn? Bấm KHIÊN để chặn đạn':'Too late to shoot? Tap SHIELD to block it',
   'Laser mạnh hơn':'Stronger laser','Sát thương mỗi phát':'Damage per shot','Băng đạn lớn':'Bigger magazine','Bắn lâu hơn trước khi nạp':'Fire longer before reloading','Nạp nhanh':'Fast reload','Rút ngắn thời gian nạp đạn':'Shorter reload time','Khiên bền':'Lasting shield','Khiên bật lâu hơn':'Shield stays on longer','Khiên hồi nhanh':'Quick shield','Chờ ít hơn để bật lại':'Shorter shield cooldown','Trúng tâm':'Bullseye','Bắn giữa mắt drone đau hơn':'Eye shots hurt more','Thêm EMP':'Extra EMP','Nhận 1 EMP và chứa được nhiều hơn':'Get 1 EMP and carry more','Sơ cứu':'First aid','Hồi máu ngay':'Heal right away','Giữ chuỗi':'Keep the streak','Có thêm thời gian nối chuỗi':'More time to extend a streak',
@@ -345,8 +420,43 @@ function applyDrag() {
   const { yaw: y, pitch: p } = view, sy = Math.sin(y), cy = Math.cos(y), sp = Math.sin(p), cp = Math.cos(p);
   view.f = [sy*cp, cy*cp, sp]; view.r = [cy, -sy, 0]; view.u = [-sy*sp, -cy*sp, cp];
 }
-let drag = null;
-cv.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+let drag = null, mouseLook = false, mouseDown = false, mouseAim = false;
+const locked = () => document.pointerLockElement === cv;
+function captureMouse() {
+  if (!mouseLook || locked() || !cv.requestPointerLock) return;
+  // Không chặn ván chơi nếu trình duyệt từ chối khóa chuột.
+  try { cv.requestPointerLock()?.catch(() => {}); } catch {}
+}
+function releaseMouse() {
+  mouseDown = mouseAim = false; drag = null;
+  if (locked()) document.exitPointerLock();
+}
+document.addEventListener('pointerlockchange', () => {
+  if (locked()) {
+    if (mode !== 'play' && !starting) releaseMouse();
+  } else if (mode === 'play' && mouseLook) pause();
+});
+document.addEventListener('mousemove', e => {
+  if (mode !== 'play' || !mouseLook || view.sensor || (!locked() && e.target !== cv)) return;
+  const k = opt.sens / (Math.min(1200,Math.max(W,H)) * zoom * .6);
+  view.yaw += e.movementX * k;
+  view.pitch = clamp(view.pitch - e.movementY * k, -1.2, 1.2);
+});
+cv.addEventListener('mousedown', e => {
+  if (!mouseLook || mode !== 'play') return;
+  captureMouse();
+  if (e.button === 0) { mouseDown = true; fire(); }
+  if (e.button === 2) mouseAim = true;
+});
+addEventListener('mouseup', e => {
+  if (e.button === 0) mouseDown = false;
+  if (e.button === 2) mouseAim = false;
+});
+addEventListener('blur', () => { if (mouseLook && mode === 'play') pause(); });
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'play' || (mouseLook && e.pointerType === 'mouse')) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId);
+});
 cv.addEventListener('pointermove', e => {
   if (!drag || drag.id !== e.pointerId) return;
   const k = opt.sens / focal();
@@ -354,7 +464,9 @@ cv.addEventListener('pointermove', e => {
   view.pitch = clamp(view.pitch + (e.clientY - drag.y) * k, -1.2, 1.2);
   drag.x = e.clientX; drag.y = e.clientY;
 });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => drag = null);
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => {
+  if (drag?.id === e.pointerId) drag = null;
+});
 
 let zoom = 1;
 const focal = () => Math.max(W, H) / 2 / Math.tan(33 * RAD) * zoom; // cạnh dài ~66 độ
@@ -436,8 +548,9 @@ const link = new URLSearchParams(location.search), foe = { score: Math.min(1e7, 
 /* ---------- Trạng thái ván ---------- */
 let G = null, mode = 'start', hold = 0; // hold: đếm ngược 3-2-1
 const keys = { fire: false, aim: false };
-let asDaily = false;
+let asDaily = false, starting = false;
 function newGame() {
+  zoom = 1;
   today(); const D = asDaily ? daily() : null, gid = D ? D.gun : (level() >= GUNS[P.gun].lvl ? P.gun : 'pistol'), gun = GUNS[gid], mod = D ? D.mod : '';
   if (window.GFX) GFX.setGun(gid, P.skin);
   if (window.GFX) GFX.clear();
@@ -584,13 +697,14 @@ function startTut() { hold = 0; tutStep(0); }
 function tutStep(n) {
   G.tut = n; G.orbs = [];
   for (const [id, s] of [['fire', 1], ['shield', 3]]) $(id).classList.toggle('hint', n === s);
-  const turn = t(view.sensor ? 'Xoay người' : 'Kéo màn hình');
+  const turn = t(mouseLook ? 'Rê chuột' : view.sensor ? 'Xoay người' : 'Kéo màn hình');
+  $('skip').textContent = t('Bỏ qua') + (mouseLook ? ' [T]' : '');
   const passive = { shot: 1e9, vy: 0, pitch: .06, d: 4 };
   if (n === 0) { G.drones = []; spawn('scout', { ...passive, yaw: baseYaw + 48 * RAD }); }
   if (n === 2) { G.drones = []; G.tutD = spawn('tank', { ...passive, yaw: yawNow() }); G.tutT = 1; }
   if (n === 4) { G.tut = -1; G.drones = []; G.shieldCd = G.score = G.kills = G.shots = G.hits = G.combo = G.bestCombo = 0; G.ammo = G.up.mag; opt.tut = false; applyOpt(); hold = 3; }
   $('coach').hidden = G.tut < 0;
-  $('coachTxt').textContent = [t('{0} theo mũi tên để tìm drone', turn), t('Đưa drone vào tâm và giữ BẮN'), t('Đạn cam đang bay tới: bắn vỡ nó!'), t('Không kịp bắn? Bấm KHIÊN để chặn đạn'), ''][n];
+  $('coachTxt').textContent = [t('{0} theo mũi tên để tìm drone', turn), t(mouseLook ? 'Ngắm vào drone và giữ chuột trái' : 'Đưa drone vào tâm và giữ BẮN'), t('Đạn cam đang bay tới: bắn vỡ nó!'), t(mouseLook ? 'Nhấn Q để bật khiên' : 'Không kịp bắn? Bấm KHIÊN để chặn đạn'), ''][n];
 }
 function updateTut(dt) {
   if (G.tut === 0) { const q = project(posOf(G.drones[0])); if (onScreen(q) && Math.abs(q.x - W/2) < W * .3) tutStep(1); }
@@ -645,8 +759,8 @@ function update(dt) {
   G.kick *= Math.exp(-dt * 16); G.flash = Math.max(0, (G.flash || 0) - dt * 16); G.shake *= Math.exp(-dt * 7);
   if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
   if (G.reload > 0 && (G.reload -= dt) <= 0) { G.reload = 0; G.ammo = G.up.mag; }
-  zoom += ((keys.aim ? 1.8 : 1) - zoom) * Math.min(1, dt * 12);
-  const aimed = target(); if (keys.fire || (opt.auto && G.cool <= 0 && aimed)) fire();
+  zoom += (((mouseAim || keys.aim) ? 1.8 : 1) - zoom) * Math.min(1, dt * 12);
+  const aimed = target(); if (mouseDown || keys.fire || (opt.auto && G.cool <= 0 && aimed)) fire();
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
   if (G.hp < G.max * .3 && (G.beat -= dt) <= 0) { G.beat = .9; beep(70, 45, .16, 'sine', .22); beep(70, 45, .14, 'sine', .16, null, .2); }
 
@@ -760,7 +874,7 @@ function drawArrow(p, color, urgent) { // chỉ hướng mục tiêu ngoài khun
 const gunS = () => Math.min(1, H / 640);
 function drawGun() { // súng đồ chơi, vạch trên thân là số đạn còn lại
   const s = gunS(), down = G.reload > 0 ? Math.sin(clamp(1 - G.reload / G.up.reload, 0, 1) * Math.PI) * 70 : 0;
-  ctx.save(); ctx.translate(W/2, H + (down + (opt.calm ? 0 : G.kick * 12) + (keys.aim ? 26 : 0)) * s); ctx.scale(s, s);
+  ctx.save(); ctx.translate(W/2, H + (down + (opt.calm ? 0 : G.kick * 12) + ((mouseAim || keys.aim) ? 26 : 0)) * s); ctx.scale(s, s);
   ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
   const poly = (c, ...pts) => { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i+1]); ctx.closePath(); ctx.fill(); ctx.stroke(); };
   poly(PAPER, -34, 20, -22, -92, 22, -92, 34, 20);
@@ -781,7 +895,7 @@ function draw(now) {
     if (mode === 'start') { const b = document.querySelector('#start .grow').getBoundingClientRect(), t = now / 1000, r = clamp(b.height * .38, 0, 92); if (r > 14) demo = { x: b.left + b.width/2 + Math.sin(t*.7) * W*.05, y: b.top + b.height*.5 + Math.sin(t*1.6) * 7, r }; }
     g3.frame({ W, H, real, dt: inGame && (mode !== 'play' || hold) ? 0 : Math.min(.05, real) * (inGame && G.slow > 0 ? .3 : 1), t: inGame ? G.t : now / 1000, view, focal: focal(), sx, sy, video: cam.hidden ? null : cam, posOf, demo,
       drones: inGame ? G.drones : [], orbs: inGame ? G.orbs : [],
-      show: mode === 'guns' ? { dx: W > H ? W * .24 : 0, dy: H * (W > H ? .04 : .225) } : null, gun: inGame ? { kick: G.kick, flash: G.flash || 0, reload: G.reload > 0 ? clamp(1 - G.reload / G.up.reload, .001, 1) : 0, ammo: G.ammo, mag: G.up.mag, aim: keys.aim, left: opt.left, calm: opt.calm } : null });
+      show: mode === 'guns' ? { dx: W > H ? W * .24 : 0, dy: H * (W > H ? .04 : .225) } : null, gun: inGame ? { kick: G.kick, flash: G.flash || 0, reload: G.reload > 0 ? clamp(1 - G.reload / G.up.reload, .001, 1) : 0, ammo: G.ammo, mag: G.up.mag, ads: (zoom-1)/.8, left: opt.left, calm: opt.calm } : null });
   } else if (cam.hidden) drawRoom();
   cam.style.transform = `scale(${zoom})`;
   if (!inGame) {
@@ -799,7 +913,7 @@ function draw(now) {
     ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(q.x, q.y, r*(.42 + .08*Math.sin(G.t*20)), 0, TAU); ctx.fill();
   }
-  const s = gunS(), top = H - (118 - (keys.aim ? 26 : 0)) * s;
+  const s = gunS(), top = H - (118 - ((mouseAim || keys.aim) ? 26 : 0)) * s;
   for (const f of G.fx) {
     const k = f.t / f.life;
     if (f.k === 'beam') {
@@ -841,10 +955,10 @@ function draw(now) {
   }
 }
 function drawReticle() {
-  const hot = mode === 'play' && !hold && target(), R = (G.gun.cone ? Math.tan(G.gun.cone * (keys.aim ? .6 : 1)) * focal() : keys.aim ? 13 : 19) + Math.min(1.2, G.kick) * 5;
+  const hot = mode === 'play' && !hold && target(), R = (G.gun.cone ? Math.tan(G.gun.cone * ((mouseAim || keys.aim) ? .6 : 1)) * focal() : (mouseAim || keys.aim) ? 13 : 19) + Math.min(1.2, G.kick) * 5;
   for (const [c, w] of [[INK, 6], [hot ? ORANGE : PAPER, 2.8]]) {
     ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
-    for (let i = 0; i < 4; i++) { const a = i * TAU/4; ctx.moveTo(W/2 + Math.cos(a+.35)*R, H/2 + Math.sin(a+.35)*R); ctx.arc(W/2, H/2, R, a+.35, a+TAU/4-.35); }
+    if (!window.GFX || zoom < 1.7 || G.gun.cone) for (let i = 0; i < 4; i++) { const a = i * TAU/4; ctx.moveTo(W/2 + Math.cos(a+.35)*R, H/2 + Math.sin(a+.35)*R); ctx.arc(W/2, H/2, R, a+.35, a+TAU/4-.35); }
     ctx.stroke();
     ctx.fillStyle = c; ctx.beginPath(); ctx.arc(W/2, H/2, w*.75, 0, TAU); ctx.fill();
   }
@@ -867,21 +981,26 @@ function drawReticle() {
   }
 }
 const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
-const ring = (id, p) => $(id).style.setProperty('--p', clamp(p, 0, 1).toFixed(3));
+function ring(id, p) {
+  const style = $(id).style, value = clamp(p,0,1).toFixed(3);
+  if (style.getPropertyValue('--p') !== value) style.setProperty('--p',value);
+}
 function hud() {
   set('hp', '' + Math.ceil(G.hp));
+  $('aim').classList.toggle('on', mouseAim || keys.aim);
   $('life').style.transform = `scaleX(${G.hp/G.max})`; $('life').style.background = G.hp < G.max * .3 ? RED : TEAL;
   const left = G.drones.length + G.queue;
   set('wave', G.tut >= 0 ? t('Hướng dẫn') : !G.wave ? t('Chuẩn bị') : left ? t('Đợt {0}, còn {1} drone', G.wave, left) : t('Đợt {0}', G.wave));
   set('score', vn(G.score));
-  set('combo', G.combo > 1 ? t('Chuỗi {0}', G.combo) + (mult() > 1 ? `  x${mult()}` : '') : '');
+  set('combo', G.combo > 1 ? t('Chuỗi {0}', G.combo) + (mult() > 1 ? `  x${mult()}` : '') : t('Điểm'));
   $('comboBar').style.transform = `scaleX(${G.combo > 1 ? clamp(G.comboT / G.up.combo, 0, 1) : 0})`;
   set('ammo', G.reload > 0 ? t('nạp') : '' + G.ammo); ring('fire', G.reload > 0 ? 1 - G.reload/G.up.reload : G.ammo/G.up.mag);
   $('fire').classList.toggle('low', G.reload > 0 || G.ammo <= G.up.mag * .25);
   set('empN', 'EMP ' + G.emp); $('emp').disabled = G.emp < 1; ring('emp', G.emp / G.up.empMax);
+  ring('reload', G.reload > 0 ? 1 - G.reload/G.up.reload : 0);
   $('reload').disabled = G.reload > 0 || G.ammo >= G.up.mag;
   const bare = G.mod === 'bare' && G.tut < 0; set('shieldN', bare ? t('Hỏng') : G.shield > 0 ? t('Đang bật') : G.shieldCd > 0 ? Math.ceil(G.shieldCd) + 's' : t('Khiên'));
-  $('shield').disabled = bare || G.shieldCd > 0; ring('shield', bare ? 0 : G.shield > 0 ? G.shield/G.up.shield : 1 - G.shieldCd/G.up.cd);
+  $('shield').classList.toggle('active', G.shield > 0); $('shield').disabled = bare || G.shieldCd > 0; ring('shield', bare ? 0 : G.shield > 0 ? G.shield/G.up.shield : 1 - G.shieldCd/G.up.cd);
   const b = G.drones.find(d => d.kind === 'boss'); $('boss').hidden = !b;
   if (b) $('bossLife').style.transform = `scaleX(${clamp(b.hp/b.max, 0, 1)})`;
 }
@@ -921,7 +1040,9 @@ $('keysTip').hidden = touch;
 /* ---------- Màn hình và quyền ---------- */
 const best = () => +store.get('dtp-best', 0) || 0;
 function show(m) {
-  mode = m; keys.fire = keys.aim = false; $('aim').classList.remove('on');
+  mode = m;
+  if (m !== 'play') releaseMouse(); else captureMouse();
+  keys.fire = keys.aim = false; $('aim').classList.remove('on');
   for (const [id, n] of [['start','start'], ['over','over'], ['paused','pause'], ['pick','pick'], ['settings','set'], ['guns','guns'], ['mis','mis']]) $(id).hidden = m !== n;
   $('hud').hidden = m !== 'play' && m !== 'pick'; $('pads').hidden = $('pause').hidden = m === 'pick';
   if (m === 'start') lobby(); if (m === 'guns') armory(); if (m === 'mis') misScreen();
@@ -960,18 +1081,22 @@ let lock = null;
 const keepAwake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch {} };
 
 async function begin(useCam, day = false) {
-  asDaily = day;
+  if (starting) return;
+  starting = true; asDaily = day;
+  mouseLook = !touch && matchMedia('(any-pointer:fine)').matches;
+  $('hud').classList.toggle('desktop',mouseLook);
+  captureMouse();
   audio();
   $('play').disabled = $('playDay').disabled = true;
   let warn = '';
   // iOS: phải xin quyền cảm biến ngay trong thao tác chạm, trước mọi await khác
   try {
-    const D = window.DeviceOrientationEvent;
+    const D = !mouseLook && window.DeviceOrientationEvent;
     const ask = D && D.requestPermission ? D.requestPermission() : null;
     goFull();
     if (ask && await ask !== 'granted') warn = t('Không có cảm biến: kéo màn hình để xoay');
   } catch { warn = t('Không có cảm biến: kéo màn hình để xoay'); }
-  addEventListener('deviceorientation', onOrient);
+  if (!mouseLook) addEventListener('deviceorientation', onOrient);
   if (useCam) {
     try {
       cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
@@ -981,11 +1106,11 @@ async function begin(useCam, day = false) {
   $('play').disabled = $('playDay').disabled = false;
   await new Promise(r => setTimeout(r, 250)); // chờ số đo cảm biến đầu tiên
   if (!window.GFX && !window.GFXfail) { // 3D còn đang dựng: chờ một chút, quá 6 giây thì chơi bản 2D trước
-    const old = $('play').textContent; $('play').textContent = t('Đang dựng 3D…'); $('play').disabled = $('playDay').disabled = true;
+    const old = $('play').lastChild.data; $('play').lastChild.data = t('Đang dựng 3D…'); $('play').disabled = $('playDay').disabled = true;
     for (let i = 0; i < 60 && !window.GFX && !window.GFXfail; i++) await new Promise(r => setTimeout(r, 100));
-    $('play').textContent = old; $('play').disabled = $('playDay').disabled = false;
+    $('play').lastChild.data = old; $('play').disabled = $('playDay').disabled = false;
   }
-  keepAwake(); applyDrag(); newGame(); show('play');
+  starting = false; keepAwake(); applyDrag(); newGame(); show('play');
   if (warn && !hold && (useCam || G.tut < 0)) say(warn, 2.5);
 }
 function endGame(quit) {
@@ -1043,7 +1168,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 /* ---------- Điều khiển ---------- */
 $('fire').addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play') return; keys.fire = true; fire(); $('fire').setPointerCapture(e.pointerId); });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('fire').addEventListener(n, () => keys.fire = false);
-$('aim').addEventListener('pointerdown', e => { e.preventDefault(); keys.aim = !keys.aim; $('aim').classList.toggle('on', keys.aim); });
+$('aim').addEventListener('pointerdown', e => { e.preventDefault(); keys.aim = !keys.aim; });
 $('emp').addEventListener('pointerdown', useEmp);
 $('shield').addEventListener('pointerdown', useShield);
 $('reload').addEventListener('pointerdown', startReload);
@@ -1051,7 +1176,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (mode !== 'play' || e.repeat) { if (mode === 'play' && e.code === 'Space') e.preventDefault(); return; }
-  if (e.code === 'Space') { e.preventDefault(); keys.fire = true; fire(); }
+  if (e.code === 'KeyT' && G.tut >= 0) tutStep(4);
+  else if (e.code === 'Space') { e.preventDefault(); keys.fire = true; fire(); }
   else if (e.key === 'Shift') keys.aim = true;
   else if (e.code === 'KeyQ') useShield();
   else if (e.code === 'KeyE') useEmp();
@@ -1060,6 +1186,6 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
-<script type="module" src="gfx.js?v=2" onerror="window.GFXfail = true"></script>
+<script type="module" src="gfx.js?v=3" onerror="window.GFXfail = true"></script>
 </body>
 </html>
