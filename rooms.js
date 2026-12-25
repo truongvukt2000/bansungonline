@@ -16,7 +16,7 @@
   const rule = kind => kind==='ar' ? '1vs1 · 90s · '+rules.ar : tr('2–4 người · 90 giây · Súng ngắn. ','2–4 players · 90s · Pistol. ')+rules[kind];
   const random = () => Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
   const valid = s => typeof s==='string' && /^[A-HJ-NP-Z2-9]{10}$/.test(s);
-  const clean = name => String(name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16);
+  const clean = name => String(name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16).trim();
   const now = () => performance.now()/1000;
   const sorted = list => [...list].sort((a,b)=>b.score-a.score);
   const status = text => set('roomStatus',text);
@@ -24,8 +24,134 @@
   const startText = tr('Chủ phòng đang chuẩn bị…','Waiting for host…');
   let room=null;
   const player = (id,name)=>({id,name,ready:false,score:0,hp:100,life:0,respawn:0,shield:0,nextShield:0,move:0,targets:[]});
+  // Lobby advertisements are ephemeral. No database rows, player IDs or camera data.
+  // A listing expires even if a browser dies before sending the removal event.
+  const directoryTopic='dtp-open-rooms-v1';
+  const ttl=12, interval=4;
+  let directory=null;
+  const board=$('availableRooms');
+  set('visibilityText',tr('Hiện phòng công khai · Ai cũng có thể vào','List publicly · Anyone can join'));
+  set('browserTitle',tr('Phòng đang chờ','Open rooms'));
+  set('refreshRooms',tr('Làm mới','Refresh'));
+  nickname.placeholder=tr('Để trống để dùng tên khách','Leave blank for a guest name');
+  const validCode=code=>typeof code==='string' && (/^[0-9]{10}$/.test(code)||valid(code));
+  const newCode=()=>Array.from(crypto.getRandomValues(new Uint32Array(10)),n=>n%10).join('');
+  function normalizeCode(s){
+    return s.normalize('NFKC').toUpperCase().replace(/\s*·\s*(CHÉP MÃ|COPY CODE)\s*$/u,'')
+      .replace(/[\s\u200B-\u200D\uFEFF\-–—]/gu,'');
+  }
+  const publish=(d,payload)=>{
+    if(d?.online)d.channel.send({type:'broadcast',event:'directory',payload}).catch(()=>{});
+  };
+  function advertise(d,force=false){
+    const r=d.host;
+    if(!r || r!==room || !d.online)return;
+    const {players,kind,phase}=r.state;
+    const count=r.connected && phase==='lobby' && players.length<capacity(kind)?players.length:0;
+    const t=now();
+    if(!count){
+      if(d.count)publish(d,{type:'remove',code:r.code});
+    } else if(count!==d.count || t-d.sent>=(force ? .6 : interval)){
+      publish(d,{type:'open',code:r.code,name:r.name,kind,count});
+      d.sent=t;
+    }
+    d.count=count;
+  }
+  function directoryStatus(d){
+    const text=!d.online ? (d.failed?tr('Danh sách mất kết nối. Bạn vẫn có thể thử nhập mã.','List unavailable. Try a room code.'):tr('Đang kết nối…','Connecting…')) :
+      d.entries.size?'':now()-d.requested<1.4?tr('Đang tìm phòng…','Looking for rooms…'):
+      tr('Chưa có phòng trống. Bạn có thể tạo phòng mới.','No open rooms. Create one to get started.');
+    set('browserStatus',text);
+  }
+  function discard(d,code){
+    d.entries.get(code)?.button.remove();
+    d.entries.delete(code);
+  }
+  function directoryMessage(d,m){
+    if(directory!==d || !m)return;
+    if(d.host){
+      if(m.type==='find')advertise(d,true);
+      return;
+    }
+    const {code,kind,name,count}=m;
+    if(!validCode(code))return;
+    if(m.type==='remove')discard(d,code);
+    else if(m.type==='open' && typeof kind==='string' && Object.hasOwn(names,kind) &&
+      typeof name==='string' && name.length>0 && name.length<=16 && name===clean(name) &&
+      Number.isInteger(count) && count>0 && count<capacity(kind)){
+      let item=d.entries.get(code);
+      if(!item){
+        if(d.entries.size>=100)return;
+        const button=document.createElement('button'),label=document.createElement('span');
+        const title=document.createElement('strong'),detail=document.createElement('small');
+        const size=document.createElement('b'),action=document.createElement('i');
+        button.className='roomEntry';action.textContent=tr('Vào','Join');
+        label.append(title,detail);button.append(label,size,action);
+        button.onclick=()=>{
+          if(directory!==d || room || !d.entries.has(code))return;
+          codeField.value=code;connect(false);
+        };
+        board.append(button);item={button,title,detail,size};d.entries.set(code,item);
+      }
+      item.expires=now()+ttl;
+      item.title.textContent=name;
+      item.detail.textContent=names[kind]+' · '+code;
+      item.size.textContent=count+'/'+capacity(kind);
+    }else return;
+    directoryStatus(d);
+  }
+  function search(d){
+    d.requested=now();publish(d,{type:'find'});directoryStatus(d);
+  }
+  function stopDirectory(){
+    const d=directory;
+    if(!d)return;
+    directory=null;clearInterval(d.timer);
+    if(d.host && d.count)publish(d,{type:'remove',code:d.host.code});
+    if(d.channel)d.socket.removeChannel(d.channel).catch(()=>{}).finally(()=>{
+      if(!d.host)d.socket.disconnect();
+    });
+    board.replaceChildren();
+  }
+  async function startDirectory(host=null){
+    stopDirectory();
+    const d=directory={host,entries:new Map(),count:0,sent:-Infinity,requested:now()};
+    if(!host){
+      directoryStatus(d);
+      d.timer=setInterval(()=>{
+        for(const [code,item] of d.entries)if(item.expires<=now())discard(d,code);
+        if(!d.online && now()-d.requested>8)d.failed=true;
+        directoryStatus(d);
+      },500);
+    }
+    try{
+      const {RealtimeClient}=await import('./vendor/realtime.js?v=2.121.0');
+      if(directory!==d)return;
+      d.socket=host?host.socket:new RealtimeClient(url,{params:{apikey:apiKey}});
+      d.channel=d.socket.channel(directoryTopic);
+      d.channel.on('broadcast',{event:'directory'},({payload})=>directoryMessage(d,payload))
+        .subscribe(state=>{
+          if(directory!==d)return;
+          d.online=state==='SUBSCRIBED';d.failed=!d.online;
+          if(host){d.count=0;advertise(d,true);if(host.state.phase==='lobby')lobby(host);}
+          else if(d.online)search(d);
+          else {board.replaceChildren();d.entries.clear();directoryStatus(d);}
+        });
+    }catch{
+      if(directory!==d)return;
+      d.failed=true;
+      if(host)lobby(host);else directoryStatus(d);
+    }
+  }
+  $('refreshRooms').onclick=()=>{
+    if(room)return;
+    if(!directory?.online)startDirectory();
+    else if(now()-directory.requested>.7)search(directory);
+  };
   function busy(value) {
     $('roomCreate').disabled = $('roomJoin').disabled = value;
+    $('roomBrowser').hidden=value;
+    for(const input of [codeField,nickname,kindField,$('roomPublic')])input.disabled=value;
   }
   const consent=$('arAgree');
   set('arNotice',tr('Tôi đồng ý dùng camera sau. Chỉ có hai người chơi trong khu vực. AI so khớp trang phục trên máy trong trận, có thể nhầm người mặc đồ giống nhau. Tôi đồng ý cho MediaPipe gửi số liệu sử dụng và hiệu năng cho Google.','I agree to use the rear camera. Only the two players are present. Outfit matching runs on this device for this match and can confuse similar outfits. I consent to MediaPipe sending usage and performance metrics to Google.'));
@@ -36,7 +162,7 @@
     $('roomSetup').hidden=false; $('roomLobby').hidden=true;
     set('roomTitle',tr('Chơi cùng bạn','Multiplayer')); set('roomExit',tr('Quay lại','Back'));
     set('gameRule',rule(kindField.value));
-    status(note);
+    status(note);startDirectory();
   }
   function list(players,final=false) {
     $('roomList').replaceChildren(...players.map((p,i)=>{
@@ -48,6 +174,7 @@
   }
   function lobby(r) {
     if(r.playing || r.scanning || r.finished || r.preparing) return;
+    if(r.host && directory?.host===r)advertise(directory);
     const s=r.state, ready=s.players.length>1 && s.players.slice(1).every(p=>p.ready);
     $('roomSetup').hidden=true; $('roomLobby').hidden=false;
     $('roomCopy').hidden=false; $('roomReady').hidden=false;
@@ -62,7 +189,11 @@
     if(ar)set('roomReady',tr('Bật camera và quét','Enable camera & scan'));
     if(r.arError){status(r.arError);return;}
     if(ar && s.players.length===2)return status(tr('Cả hai cùng bật camera. Nên mặc áo khác màu.','Both players can enable cameras now. Wear different colours.'));
-    status(r.host ? tr('Chia sẻ mã với bạn bè. Giữ màn hình này mở khi chơi.','Share the code with friends. Keep this window active.') : tr('Bấm Sẵn sàng để vào khu vực chờ.','Press Ready to enter the arena.'));
+    if(!r.host)return status(tr('Bấm Sẵn sàng để vào khu vực chờ.','Press Ready to enter the arena.'));
+    if(!r.listed)return status(tr('Phòng ẩn · Gửi mã cho bạn chơi và giữ màn hình này mở.','Unlisted · Share the code and keep this screen open.'));
+    if(s.players.length>=capacity(s.kind))return status(tr('Phòng đã đủ người.','Room full.'));
+    status(directory?.failed?tr('Không đăng được phòng. Bạn bè vẫn có thể nhập mã.','Listing unavailable. Friends can still enter the code.'):
+      tr('Phòng công khai · Giữ màn hình này mở để bạn bè vào.','Public room · Keep this screen open for friends to join.'));
   }
   function send(r,type,data={}) {
     if (!r.channel || room!==r || !r.connected) return;
@@ -89,6 +220,7 @@
   }
   function leave(note='') {
     const r=room;
+    stopDirectory();
     if(r) {
       r.tracker?.close();
       if(!r.finished) send(r,r.host?'close':'leave');
@@ -162,6 +294,7 @@
     if(!p) return;
     r.seen.set(p.id,now());
     if(m.type==='leave') return remove(r,p);
+    if(m.type==='join')snapshot(r);
     if (m.type==='input') {
       if(s.kind==='ar' && s.phase==='lobby')p.ready=m.ready===true;
       else if(m.ready===true)p.ready=true;
@@ -176,12 +309,19 @@
     if(s.phase==='lobby') lobby(r);
   }
   async function connect(host) {
-    const name=clean(nickname.value), code=host ? random() : codeField.value.toUpperCase().trim();
-    if(!name) return status(tr('Nhập biệt danh để chơi.','Enter a nickname.'));
-    if(!valid(code)) return status(tr('Mã phòng gồm 10 ký tự.','Enter a 10-character code.'));
-    store.set('dtp-room-name',name);
-    const id=random();
-    const r=room={host,code,id,name,last:now(),seen:new Map(),hits:[],shots:new Map(),lastJoin:0,lastInput:0,
+    if(room)return;
+    const code=host?newCode():normalizeCode(codeField.value);
+    if(!host)codeField.value=code;
+    if(!validCode(code)){
+      status(tr('Nhập đủ 10 ký tự của mã phòng.','Enter the full 10-character room code.'));
+      codeField.focus();$('roomStatus').scrollIntoView({block:'nearest'});return;
+    }
+    const id=random(), typed=clean(nickname.value);
+    const name=typed || tr('Khách ','Guest ')+id.slice(-4);
+    if(typed)store.set('dtp-room-name',typed);
+    document.activeElement?.blur();
+    stopDirectory();
+    const r=room={host,code,id,name,listed:host && $('roomPublic').checked,last:now(),seen:new Map(),hits:[],shots:new Map(),lastJoin:0,lastInput:0,
       state:{phase:'lobby',kind:kindField.value,players:[player(id,name)],time:-4,base:100,targets:[],wave:1,since:0}};
     busy(true);status(tr('Đang kết nối…','Connecting…'));
     try {
@@ -194,7 +334,13 @@
           if (room!==r || r.finished) return;
           if (state==='SUBSCRIBED') {
             r.connected=true;
-            if (host) lobby(r); else send(r,'join',{name,scanVersion:2});
+            if(host){
+              if(r.listed && r.state.phase==='lobby' && !directory)startDirectory(r);
+              lobby(r);
+            }else {
+              r.lastJoin=now();
+              send(r,'join',{name,scanVersion:2});
+            }
           } else r.connected=false;
         });
       r.timer=setInterval(()=>pulse(r),200);
@@ -260,12 +406,15 @@
   function pulse(r) {
     if (room!==r) return;
     const s=r.state, t=now();
+    if(r.host && directory?.host===r)advertise(directory);
     if(r.finished) {
       if(t-r.ended<2) snapshot(r); else disconnect(r);
       return;
     }
     if(!r.connected || (!r.host && !r.owner)) {
-      if(t-r.last>10) return leave(tr('Không tìm thấy phòng. Kiểm tra mã và mạng.','Room not found. Check code and connection.'));
+      if(t-r.last>12) return leave(r.connected?
+        tr('Không thấy phòng. Kiểm tra mã và nhờ chủ phòng mở lại game.','Room not found. Check the code and ask the host to keep the game open.'):
+        tr('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.','Cannot connect. Check your network and retry.'));
       if(r.connected && !r.host && t-r.lastJoin>1) {send(r,'join',{name:r.name,scanVersion:2});r.lastJoin=t;}
       return;
     }
@@ -395,6 +544,7 @@
     if(r.host) {
       if(r.state.players.length<2 || r.state.players.slice(1).some(p=>!p.ready))
         return leave(tr('Đội hình đã thay đổi. Vui lòng tạo lại phòng.','Roster changed. Please create another room.'));
+      stopDirectory();
       r.started=now()+3; r.state.phase='play'; nextWave(r.state,0);snapshot(r);
     } else send(r,'input',{ready:true});
   }
@@ -476,12 +626,19 @@
   }
   $('openRooms').onclick=()=>{
     nickname.value=store.get('dtp-room-name',store.get('dtp-nick',''));
-    codeField.placeholder=tr('Mã phòng','Room code'); setup();
+    codeField.setAttribute('aria-label',tr('Mã phòng','Room code'));
+    codeField.value='';codeField.placeholder=tr('Mã phòng','Room code'); setup();
   };
   kindField.onchange=()=>set('gameRule',rule(kindField.value));
   $('roomExit').onclick=()=>leave();
   $('roomCreate').onclick=()=>connect(true);
   $('roomJoin').onclick=()=>connect(false);
+  codeField.addEventListener('input',()=>{
+    if(!room)status('');
+  });
+  codeField.addEventListener('keydown',e=>{
+    if(e.key==='Enter' && !e.isComposing){e.preventDefault();connect(false);}
+  });
   $('roomReady').onclick=ready;
   $('roomCopy').onclick=async()=>{
     try{await navigator.clipboard.writeText(room.code);status(tr('Đã chép mã phòng.','Copied room code.'));}
@@ -529,5 +686,6 @@
     },
     leave, tick, hud, scanFrame
   };
-  addEventListener('pagehide',()=>{if(room)leave();});
+  addEventListener('pagehide',()=>{if(room)leave();else stopDirectory();});
+  addEventListener('pageshow',()=>{if(mode==='rooms' && !room && !directory)startDirectory();});
 })();

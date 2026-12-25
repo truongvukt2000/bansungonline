@@ -21,8 +21,9 @@ Cấp, nhiệm vụ và kỷ lục cá nhân lưu trên máy. Chọn **Xếp h�
 ## Chơi cùng bạn
 
 1. Với Thi điểm, PvP Online và Co-op, mỗi người chọn phòng ảo hoặc camera độc lập và chỉ ngắm drone ảo. PvP AR 1vs1 cần camera sau trên cả hai máy.
-2. Vào **Chơi cùng bạn**, điền biệt danh. Một người chọn chế độ, bấm **Tạo phòng** và chia sẻ mã 10 ký tự.
-3. Người còn lại điền mã, bấm **Vào phòng**. Với AR, làm theo hướng dẫn quét bên dưới. Với ba chế độ còn lại, khách bấm **Sẵn sàng**. Chủ phòng bấm **Bắt đầu trận** khi mọi người đã sẵn sàng.
+2. Vào **Chơi cùng bạn**. Nếu bỏ trống biệt danh, game đặt tên khách cho phiên này. Chọn chế độ và bấm **Tạo phòng**. Mặc định, mọi người đều thấy tên chủ phòng, mã, chế độ và số người. Bỏ chọn **Hiện phòng công khai** trước khi tạo nếu chỉ muốn chia sẻ mã với bạn bè.
+3. Máy khác bấm **Vào** ở danh sách **Phòng đang chờ** hoặc nhập mã 10 chữ số và bấm **Vào phòng** hay Enter. Game vẫn nhận mã chữ và số cũ, bỏ khoảng trắng và dấu gạch ngang khi dán. Hai máy nên mở cùng bản mới nhất.
+4. Với AR, làm theo hướng dẫn quét bên dưới. Với ba chế độ còn lại, khách bấm **Sẵn sàng**. Chủ phòng bấm **Bắt đầu trận** khi mọi người đã sẵn sàng.
 
 Phòng 2–4 người (riêng AR chỉ 2 người), có đếm ngược 3 giây. Mỗi trận tối đa 90 giây. Tất cả dùng súng ngắn, bắn thủ công, không nâng cấp, không EMP và không tính XP, nhiệm vụ hay điểm xếp hạng chơi đơn.
 
@@ -30,7 +31,7 @@ Phòng 2–4 người (riêng AR chỉ 2 người), có đếm ngược 3 giây.
 - **PvP Online** có drone đại diện cho mỗi người chơi. Xoay hướng nhìn để điều khiển chuyển động ngang của drone mình, bắn vào drone có tên đối thủ. Khiên kéo dài 1,8 giây và hồi sau 10 giây. Hạ đối thủ được 1 điểm. Hồi sinh sau 3 giây và được bảo vệ 1 giây.
 - **Hợp tác Co-op** có 6 đợt, mỗi đợt tối đa 12 giây. Cả đội chia sẻ mục tiêu và 100 máu căn cứ. Mỗi drone còn lại khi hết đợt gây 20 sát thương. Muốn thắng phải giữ căn cứ còn máu và hạ hết đợt cuối có trùm.
 
-Phòng dùng Supabase Realtime Broadcast. Chủ phòng tính thời gian, điểm, sát thương và gửi trạng thái cho khách. Các máy dựng hình riêng theo góc nhìn của mình, không truyền hình camera. Mã phòng là cách vào kênh công khai, chỉ chia sẻ với người quen. Phòng không có máy chủ chống gian lận độc lập. Mở menu tạm dừng không dừng trận. Giữ tab chủ phòng hoạt động. Phòng đóng nếu chủ phòng rời đi, mất kết nối quá lâu hoặc chỉ còn 1 người.
+Phòng dùng Supabase Realtime Broadcast. Chủ phòng tính thời gian, điểm, sát thương và gửi trạng thái cho khách. Các máy dựng hình riêng theo góc nhìn của mình, không truyền hình camera. Phòng ẩn chỉ được loại khỏi danh sách, ai biết mã vẫn có thể vào. Chủ phòng công khai thông báo trên kênh dtp-open-rooms-v1 mỗi 4 giây khi còn chỗ. Phòng đầy hoặc đã bắt đầu sẽ ẩn khỏi danh sách. Khi chủ phòng rời, game gửi yêu cầu gỡ ngay. Nếu bị ngắt mạng, thông báo tự hết hạn sau khoảng 12 giây. Không lưu phòng trong cơ sở dữ liệu. Phòng không có máy chủ chống gian lận độc lập. Mở menu tạm dừng không dừng trận. Giữ tab chủ phòng hoạt động. Phòng đóng nếu chủ phòng rời đi, mất kết nối quá lâu hoặc trận đang diễn ra chỉ còn 1 người. Khi đang chờ, chủ phòng có thể ở lại đợi khách mới.
 
 ### PvP AR 1vs1
 

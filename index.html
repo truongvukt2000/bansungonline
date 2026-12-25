@@ -277,7 +277,33 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 #rooms label{display:block;margin:14px 0;font-size:14px;font-weight:700}
 #rooms input,#rooms select{display:block;width:100%;min-width:0;margin-top:6px;background:#151e26;border:1px solid #657381;color:white;border-radius:9px;font:inherit;font-size:16px;padding:12px;user-select:text}
 #rooms select option{background:#151e26}
-#rooms #roomInput{flex:1;text-transform:uppercase;margin:0}
+#rooms #roomInput{flex:1.65;text-transform:uppercase;margin:0;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+#rooms input{-webkit-user-select:text;touch-action:manipulation}
+#rooms #roomVisibility{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;margin:8px 0 12px;cursor:pointer}
+#rooms #roomPublic{flex:none;width:21px;height:21px;margin:0;accent-color:var(--teal)}
+#rooms #roomSetup label{margin:8px 0}
+#rooms #roomSetup .note{font-size:13px;margin:8px 0}
+#roomBrowser{grid-column:1/-1;border-top:1px solid #ffffff29;margin-top:14px}
+.browserTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#refreshRooms{font-size:14px;min-height:44px;background:none;font-weight:700;color:#74eee1;padding:6px}
+#browserStatus{font-size:14px;color:#c6d3da;margin:2px 0 8px}
+#browserStatus:empty,#roomStatus:empty{display:none}
+#availableRooms{display:grid;gap:7px;max-height:clamp(140px,28vh,270px);overflow:auto;touch-action:pan-y}
+.roomEntry{display:flex;align-items:center;gap:12px;width:100%;background:#11282f;text-align:left;padding:10px 12px;border:1px solid #3f656b;border-radius:12px}
+.roomEntry:hover,.roomEntry:active{background:#1a3b43;border-color:#58d6c0}
+.roomEntry span{min-width:0;flex:1;overflow-wrap:anywhere}
+.roomEntry strong,.roomEntry small{display:block}
+.roomEntry small{color:#b9d1d8;margin-top:3px;letter-spacing:.025em;font-size:13px}
+.roomEntry b{color:#88f3e2;font-size:14px;white-space:nowrap}
+.roomEntry i{padding:9px 14px;background:#64e8cf;color:#08232c;font-weight:800;font-style:normal;border-radius:8px}
+#rooms #roomCreate{padding:13px;margin:9px 0 15px}
+#rooms #roomExit{margin-top:8px}
+@media(max-height:460px){
+ #rooms #roomSetup label,#rooms #roomSetup .note,#rooms #roomCreate,#roomBrowser{margin:0}
+ #roomSetup #roomVisibility{grid-column:1/-1}
+ #availableRooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .roomEntry{gap:8px;padding:8px}
+}
 #rooms .note{margin:12px 0 16px}
 #rooms #roomCopy{width:100%;margin-top:8px;color:#84eee3;font-size:18px;letter-spacing:1px}
 #roomStatus{font-size:14px;margin:12px 0;color:var(--gold)}
@@ -388,8 +414,9 @@ input[type=range]{width:120px;accent-color:var(--orange)}
         <option value="race">Thi điểm</option><option value="pvp">PvP Online</option><option value="ar">PvP AR 1vs1</option><option value="coop">Hợp tác Co-op</option>
       </select></label>
       <p class="note" id="gameRule"></p>
+      <label id="roomVisibility"><input type="checkbox" id="roomPublic" checked><span id="visibilityText"></span></label>
       <button class="big" id="roomCreate">Tạo phòng</button>
-      <div class="row"><input id="roomInput" autocomplete="off" spellcheck="false" maxlength="10" aria-label="Mã phòng"><button class="plain" id="roomJoin">Vào phòng</button></div>
+      <div class="row" id="joinLine"><input id="roomInput" aria-describedby="roomStatus" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="96" aria-label="Mã phòng"><button class="plain" id="roomJoin">Vào phòng</button></div>
     </div>
     <div id="roomLobby" hidden>
       <button class="plain" id="roomCopy"></button>
@@ -399,6 +426,11 @@ input[type=range]{width:120px;accent-color:var(--orange)}
       <button class="big" id="roomReady"></button>
     </div>
     <p id="roomStatus" role="status"></p>
+    <div id="roomBrowser" hidden>
+      <div class="browserTitle"><strong id="browserTitle"></strong><button id="refreshRooms"></button></div>
+      <p id="browserStatus" role="status"></p>
+      <div id="availableRooms"></div>
+    </div>
     <button class="plain" id="roomExit">Quay lại</button>
   </div></section>
   <section class="screen" id="guns" hidden><div>
@@ -1474,7 +1506,7 @@ $('emp').addEventListener('pointerdown', useEmp);
 $('shield').addEventListener('pointerdown', useShield);
 $('reload').addEventListener('pointerdown', startReload);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // mở lại được cả khi mất mạng
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });
 addEventListener('keydown', e => {
   if (mode !== 'play' || e.repeat) { if (mode === 'play' && e.code === 'Space') e.preventDefault(); return; }
   if (e.code === 'KeyT' && G.tut >= 0) tutStep(4);
@@ -1487,7 +1519,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
-<script src="rooms.js?v=ar2" defer></script>
+<script src="rooms.js?v=rooms3" defer></script>
 <script src="leaderboards.js" defer onerror="document.getElementById('openRanks').hidden=document.getElementById('resultRanks').hidden=true"></script>
 <script type="module" src="gfx.js?v=4" onerror="window.GFXfail = true"></script>
 </body>
