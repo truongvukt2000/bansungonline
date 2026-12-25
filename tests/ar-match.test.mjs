@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createMatcher,outfit} from '../ar-match.mjs';
+import {createMatcher,createTeamMatcher,outfit} from '../ar-match.mjs';
 
 function actor(x=.5,shirt=[48,94,120],pants=[35,41,55],phone=false){
   const points=[[x+.075,.25],[x-.075,.25],[x-.06,.7],[x+.06,.7]].map(([x,y])=>({x,y}));
@@ -64,4 +64,52 @@ test('Position jumps, incomplete detections, and pause invalidate the previous l
   m.interrupt();
   for(let t=3500;t<=3700;t+=200)assert(!frame(m,t,original).points);
   assert.equal(frame(m,3900,original).reason,'confirm');
+});
+
+const shirts=[[25,135,65],[185,40,36],[245,210,18]];
+function registerTeam(){
+  const m=createTeamMatcher();
+  for(let i=0;i<3;i++){
+    m.select('seat'+i);
+    const body=actor(.5,shirts[i]);
+    for(let t=0;t<3000;t+=250)assert.equal(frame(m,i*4000+t,body).reason,'scanning');
+    assert.equal(frame(m,i*4000+3000,body).reason,'confirm');
+    assert(m.confirm());
+  }
+  m.begin();return m;
+}
+test('2v2 blocks an incomplete or duplicate registration and clears profiles on reset',()=>{
+  const m=createTeamMatcher();
+  m.select('ally');
+  assert.equal(frame(m,0,original,original).reason,'ambiguous');
+  for(let t=0;t<=3000;t+=250)frame(m,t,original);
+  assert(m.confirm());
+  m.select('rival');
+  assert.equal(frame(m,3400,original).reason,'duplicate');
+  assert(!m.confirm());
+  assert.throws(()=>m.begin());
+  m.reset();m.select('ally');
+  assert.equal(frame(m,3600,original).reason,'scanning');
+});
+test('2v2 matches three people regardless of camera order, then drops a missing player immediately',()=>{
+  const m=registerTeam();
+  const [a,b,c]=shirts.map((color,i)=>actor(.2+.3*i,color));
+  for(const t of [12000,12200])assert.equal(frame(m,t,a,b,c).tracks.length,0);
+  const ids=view=>view.tracks.map(row=>row.id);
+  assert.deepEqual(ids(frame(m,12400,c,a,b)),['seat2','seat0','seat1']);
+  assert.deepEqual(ids(frame(m,12600,c,a)),['seat2','seat0']);
+  assert.deepEqual(ids(frame(m,12800,c,a,original)),['seat2','seat0']);
+  assert(!frame(m,13000,c,a,b,original).tracks);
+  assert.deepEqual(ids(frame(m,13200,a,b,c)),[]);
+});
+test('2v2 suppresses overlapping bodies, lookalikes and jumps between positions',()=>{
+  const m=registerTeam();
+  const [a,b,c]=shirts.map((color,i)=>actor(.2+.3*i,color));
+  for(let t=12000;t<=12400;t+=200)frame(m,t,a,b,c);
+  assert.deepEqual(frame(m,12600,a,b,actor(.8,shirts[1])).tracks.map(x=>x.id),['seat0']);
+  assert.deepEqual(frame(m,12800,a,actor(.24,shirts[1])).tracks,[]);
+  for(let t=13000;t<=13400;t+=200)frame(m,t,b);
+  assert.deepEqual(frame(m,13600,actor(.9,shirts[1])).tracks,[]);
+  m.interrupt();
+  assert.deepEqual(frame(m,13800,b).tracks,[]);
 });

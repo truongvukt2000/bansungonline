@@ -1,5 +1,5 @@
 // A camera-only controller. No network transport, image storage or identity matching.
-import {createMatcher,outfit} from './ar-match.mjs?v=2';
+import {createMatcher,createTeamMatcher,outfit} from './ar-match.mjs?v=3';
 const clock = () => performance.now();
 const abort = () => new DOMException('Stopped','AbortError');
 
@@ -16,17 +16,17 @@ function deadline(task, ms, signal) {
   });
 }
 
-async function detector(signal) {
+async function detector(signal,numPoses) {
   if (typeof Worker!=='undefined' && typeof OffscreenCanvas!=='undefined' && typeof createImageBitmap==='function') {
     let worker;
     try {
-      worker=new Worker(new URL('./ar-pose.mjs?v=2',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./ar-pose.mjs?v=3',import.meta.url),{type:'module'});
       const request=(data,transfer=[])=>new Promise((resolve,reject)=>{
         worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
         worker.onerror=e=>reject(Error(e.message));
         worker.postMessage(data,transfer);
       });
-      await deadline(request({}),60000,signal);
+      await deadline(request({numPoses}),60000,signal);
       return {
         async detect(canvas,time) {
           const frame=await createImageBitmap(canvas);
@@ -41,9 +41,9 @@ async function detector(signal) {
     }
   }
   // Some mobile browsers support WebGL only on the main thread.
-  const {openPose}=await import('./ar-pose.mjs?v=2');
+  const {openPose}=await import('./ar-pose.mjs?v=3');
   if(signal.aborted) throw abort();
-  const model=await openPose();
+  const model=await openPose(numPoses);
   if(signal.aborted){model.close();throw abort();}
   return model;
 }
@@ -71,10 +71,10 @@ export function contains(points,x,y) {
   return inside;
 }
 
-export function createTracker(video, tr, fatal) {
+export function createTracker(video, tr, fatal, team=false) {
   const ctl=new AbortController(), signal=ctl.signal;
   const canvas=document.createElement('canvas'), context=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
-  const matcher=createMatcher();
+  const matcher=team?createTeamMatcher():createMatcher();
   let stream, ai, timer, lastFrame=-1, lastChange=0, sample, playing=false;
   // On slow devices the result may arrive late. Recheck the current image
   // before using it; never extend a hit across camera motion or a stalled feed.
@@ -157,7 +157,7 @@ export function createTracker(video, tr, fatal) {
     }
     status(tr('Đang tải AI trên máy (lần đầu khoảng 20 MB)…','Loading on-device AI (about 20 MB the first time)…'));
     try {
-      ai=await detector(signal);
+      ai=await detector(signal,team?4:2);
       if(signal.aborted){ai.close();throw abort();}
       await capture();
       if(!sample) throw Error('No frame');
@@ -178,6 +178,14 @@ export function createTracker(video, tr, fatal) {
       if(changed(sample.base,signature(video))) { sample=null; return {}; }
     }
     const {reason,progress}=sample;
+    if(team && playing){
+      const tracks=(sample.tracks||[]).map(({id,points})=>{
+        const projected=projectTorso(points,sample.vw,sample.vh,width,height,zoom);
+        return {id,points:projected,inside:contains(projected,width/2,height/2)};
+      });
+      const centered=tracks.filter(x=>x.inside);
+      return {reason,tracks,focus:centered.length===1?centered[0].id:null};
+    }
     if(!sample.points)return {reason,progress};
     const points=projectTorso(sample.points,sample.vw,sample.vh,width,height,zoom);
     const inside=contains(points,width/2,height/2);
@@ -190,7 +198,8 @@ export function createTracker(video, tr, fatal) {
     return true;
   }
   return {start,read,clear,close,confirm,
-    begin(){playing=true;},
-    reset(){if(!playing){clear();matcher.reset();}}
+    select(id){clear();matcher.select(id);},
+    begin(){if(team){clear();matcher.begin();}playing=true;},
+    reset(){if(!playing){clear();if(team)matcher.retry();else matcher.reset();}}
   };
 }

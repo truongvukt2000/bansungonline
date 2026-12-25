@@ -4,16 +4,39 @@
   const url = 'wss://xeobwenvyrbtyjxwqtgo.supabase.co/realtime/v1';
   const apiKey = 'sb_publishable_1xrRIYR31e9CK_EQ8hXAgQ_eRTh1nz_';
   const tr = (vi,en)=>lang==='en'?en:vi;
-  const names = {race:tr('Thi điểm','Score race'),pvp:'PvP Online',ar:'PvP AR 1vs1',coop:tr('Hợp tác Co-op','Co-op')};
-  const duel=kind=>kind==='pvp'||kind==='ar';
+  const names = {race:tr('Thi điểm','Score race'),pvp:'PvP Online',ar:'PvP AR 1vs1',ar2:'PvP AR 2vs2',coop:tr('Hợp tác Co-op','Co-op')};
+  const camera=kind=>kind==='ar'||kind==='ar2';
+  const duel=kind=>kind==='pvp'||camera(kind);
+  const teamName=side=>side===0?tr('Xanh','Blue'):tr('Đỏ','Red');
+  // The host's ordered roster is the sole source of team membership.
+  const side=(s,p)=>s.players.indexOf(p)%2;
+  const slot=(s,p)=>teamName(side(s,p))+' '+(1+Math.floor(s.players.indexOf(p)/2));
+  const ally=(s,p,q)=>side(s,p)===side(s,q);
+  const scores=s=>[0,1].map(i=>s.players.reduce((n,p)=>n+(side(s,p)===i?p.score:0),0));
+  const scoreLine=s=>{
+    const [blue,red]=scores(s);
+    return teamName(0)+' '+blue+'  –  '+red+' '+teamName(1);
+  };
+  const roster=s=>s.players.map(p=>p.id).join('.');
+  const scanRound=s=>Math.min(...s.players.map(p=>p.scans||0));
+  const member=(r,id=r.id)=>r.state.players.find(p=>p.id===id);
+  const staleTeam=()=>tr('Đội hình thay đổi. Chờ đủ 4 người rồi quét lại.','Roster changed. Wait for four and rescan.');
+  function stopScan(r){
+    r.prepareID=null;r.tracker?.close();r.tracker=null;
+    r.preparing=r.scanning=r.confirmed=r.ready=false;
+    r.scans=0;r.partner=null;r.arError='';
+    consent.checked=false;consent.disabled=false;
+    $('arScan').hidden=true;$('rooms').hidden=false;
+  }
   const capacity=kind=>kind==='ar'?2:4;
   const rules = {
+    ar2:tr('Bốn người đứng yên tại bốn vị trí riêng, đủ sáng. Mỗi người mặc áo dễ phân biệt. Quét đồng đội rồi lần lượt hai đối thủ. Chỉ tính trúng đối thủ trong khung đỏ.','Four fixed positions in a private, bright space. Wear distinct shirts. Scan your ally, then both rivals. Only red rival outlines score.'),
     ar:tr('Đứng yên trong khu vực riêng. Cả hai bật camera, cầm máy như khi chơi và quét bạn chơi 3 giây. Xác nhận đúng người rồi ngắm vùng thân để bắn.','Stay still in a private area. Both players scan the other for 3 seconds in playing position. Confirm the correct opponent and aim at the torso.'),
     race:tr('Cùng đội hình, mỗi người có mục tiêu riêng. Bắn hạ càng nhiều càng tốt trước khi drone đổi vị trí mỗi 6 giây.','Identical, separate targets. Score as much as possible before drones reset every 6 seconds.'),
     pvp:tr('Bắn drone mang tên đối thủ. Xoay góc nhìn để di chuyển drone của bạn. Dùng khiên để đỡ đạn. Hạ đối thủ được 1 điểm. Hồi sinh sau 3 giây.','Shoot rival drones. Turn to steer your own drone. Shield to block shots. One point per kill. Respawn after 3 seconds.'),
     coop:tr('Cùng bảo vệ căn cứ qua 6 đợt. Sau 12 giây, mỗi drone còn sống gây 20 sát thương. Hạ trùm ở đợt cuối để thắng.','Defend the base for 6 waves. Each drone left after 12 seconds deals 20 damage. Destroy the final boss to win.')
   };
-  const rule = kind => kind==='ar' ? '1vs1 · 90s · '+rules.ar : tr('2–4 người · 90 giây · Súng ngắn. ','2–4 players · 90s · Pistol. ')+rules[kind];
+  const rule = kind => kind==='ar2' ? '2vs2 · 90s · '+rules.ar2 : kind==='ar' ? '1vs1 · 90s · '+rules.ar : tr('2–4 người · 90 giây · Súng ngắn. ','2–4 players · 90s · Pistol. ')+rules[kind];
   const random = () => Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
   const valid = s => typeof s==='string' && /^[A-HJ-NP-Z2-9]{10}$/.test(s);
   const clean = name => String(name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,16).trim();
@@ -154,7 +177,7 @@
     for(const input of [codeField,nickname,kindField,$('roomPublic')])input.disabled=value;
   }
   const consent=$('arAgree');
-  set('arNotice',tr('Tôi đồng ý dùng camera sau. Chỉ có hai người chơi trong khu vực. AI so khớp trang phục trên máy trong trận, có thể nhầm người mặc đồ giống nhau. Tôi đồng ý cho MediaPipe gửi số liệu sử dụng và hiệu năng cho Google.','I agree to use the rear camera. Only the two players are present. Outfit matching runs on this device for this match and can confuse similar outfits. I consent to MediaPipe sending usage and performance metrics to Google.'));
+  set('arNotice',tr('Tôi đồng ý dùng camera sau. Chỉ có người trong trận ở khu vực chơi. AI so khớp trang phục trên máy trong trận, có thể nhầm người mặc đồ giống nhau. Tôi đồng ý cho MediaPipe gửi số liệu sử dụng và hiệu năng cho Google.','I agree to use the rear camera. Only match participants are present. Outfit matching runs on this device for this match and can confuse similar outfits. I consent to MediaPipe sending usage and performance metrics to Google.'));
   consent.onchange=()=>{if(room)lobby(room);};
   function setup(note='') {
     consent.checked=false; $('arConsent').hidden=true;
@@ -169,6 +192,14 @@
       const li=document.createElement('li'), tag=document.createElement('b');
       li.textContent=(final ? (i+1)+'. ' : '')+p.name+(p.id===room.id ? tr(' (bạn)',' (you)') : '');
       tag.textContent=final ? vn(p.score) : i===0 ? tr('Chủ phòng','Host') : p.ready ? tr('Sẵn sàng','Ready') : tr('Đợi','Waiting');
+      const s=room.state;
+      if(s.kind==='ar2'){
+        li.dataset.side=slot(s,p);li.classList.toggle('red',side(s,p)===1);
+        const span=document.createElement('span');
+        span.textContent=p.name+(p.id===room.id?tr(' (bạn)',' (you)'):'');
+        li.replaceChildren(span);
+        if(!final && p.scans)tag.textContent=p.scans+'/3';
+      }
       li.append(tag);return li;
     }));
   }
@@ -183,11 +214,14 @@
     set('roomRule',rule(s.kind)); list(s.players);
     set('roomExit',tr('Rời phòng','Leave room'));
     set('roomReady',r.host ? tr('Bắt đầu trận','Start match') : tr('Sẵn sàng','Ready'));
-    const ar=s.kind==='ar';
+    const ar=camera(s.kind);
     $('arConsent').hidden=!ar;
-    $('roomReady').disabled=ar ? !consent.checked || s.players.length!==2 : r.host && !ready;
+    $('roomReady').disabled=ar ? !consent.checked || s.players.length!==capacity(s.kind) : r.host && !ready;
     if(ar)set('roomReady',tr('Bật camera và quét','Enable camera & scan'));
     if(r.arError){status(r.arError);return;}
+    if(s.kind==='ar2')return status(s.players.length<4?
+      tr('Đợi đủ 4 người · ','Waiting for 4 players · ')+s.players.length+'/4':
+      tr('Bạn là ','Your seat is ')+slot(s,member(r))+tr('. Cả bốn cùng bật camera.','. All four can now enable cameras.'));
     if(ar && s.players.length===2)return status(tr('Cả hai cùng bật camera. Nên mặc áo khác màu.','Both players can enable cameras now. Wear different colours.'));
     if(!r.host)return status(tr('Bấm Sẵn sàng để vào khu vực chờ.','Press Ready to enter the arena.'));
     if(!r.listed)return status(tr('Phòng ẩn · Gửi mã cho bạn chơi và giữ màn hình này mở.','Unlisted · Share the code and keep this screen open.'));
@@ -210,7 +244,8 @@
   }
   function resetGame() {
     $('arScan').hidden=$('arVerify').hidden=true;
-    $('hud').classList.remove('multi','duel','ar');
+    $('roomLobby').classList.remove('teamResult');
+    $('hud').classList.remove('multi','duel','ar','squad');
     $('arConsent').hidden=true; $('recenter').hidden=false;
     $('mpLive').hidden=true;
     set('pauseTitle',t('Tạm dừng')); set('quit',t('Kết thúc ván'));
@@ -233,18 +268,26 @@
     if(r.finished || room!==r) return;
     r.finished=true; r.playing=false;r.tracker?.close();
     const s=r.state, team=s.kind==='coop', order=sorted(s.players);
-    resetGame(); show('rooms'); list(order,true);
+    resetGame(); show('rooms');
+    $('roomLobby').classList.toggle('teamResult',s.kind==='ar2');
+    list(s.kind==='ar2'?s.players:order,true);
+    $('rooms').scrollTop=0;
     $('roomReady').hidden=$('roomCopy').hidden=true;
     set('roomTitle',team ? (s.won ? tr('Bảo vệ thành công!','Base defended!') : tr('Phòng thủ thất bại','Defense failed')) :
       order[0].score===order[1].score ? tr('Hòa điểm','Tie') : order[0].name+tr(' chiến thắng!',' wins!'));
     set('roomRule',team ? tr('Máu căn cứ còn lại ','Base health ')+s.base+'/100' : names[s.kind]);
+    if(s.kind==='ar2'){
+      const [blue,red]=scores(s);
+      set('roomTitle',blue===red?tr('Hai đội hòa','Tie'):tr('Đội ','Team ')+teamName(blue>red?0:1)+tr(' thắng!',' wins!'));
+      set('roomRule',scoreLine(s));
+    }
     status(tr('Kết quả phòng không tính vào bảng xếp hạng cá nhân.','Room results do not affect solo rankings.'));
     set('roomExit',tr('Màn hình đầu','Home'));
     if (!r.host) disconnect(r);
   }
   function snapshot(r) {
     const s=r.state;
-    if(s.kind==='ar')s.scanVersion=2;
+    if(camera(s.kind))s.scanVersion=2;
     s.time=r.started ? now()-r.started : -4;
     send(r,'state',{state:s});
   }
@@ -253,7 +296,12 @@
     const targets = a=>Array.isArray(a)&&a.length<=6&&a.every(num);
     return s && Object.hasOwn(names,s.kind) && ['lobby','play','end'].includes(s.phase) &&
       num(s.time)&&num(s.wave)&&num(s.base)&&num(s.since)&&targets(s.targets)&&
-      Array.isArray(s.players)&&s.players.length>=1&&s.players.length<=capacity(s.kind)&&s.players.every(p=>
+      Array.isArray(s.players) && s.players.length>=1 && s.players.length<=capacity(s.kind) &&
+      (s.kind!=='ar2' || (
+        (s.phase==='lobby'||s.players.length===4) &&
+        new Set(s.players.map(p=>p?.id)).size===s.players.length &&
+        s.players.every(p=>Number.isInteger(p?.scans??0) && (p?.scans??0)>=0 && (p?.scans??0)<=3))) &&
+      s.players.every(p=>
         p && valid(p.id)&&p.name===clean(p.name)&&targets(p.targets)&&
         [p.score,p.hp,p.life,p.respawn,p.shield,p.nextShield,p.move].every(num));
   }
@@ -261,7 +309,7 @@
     if(room!==r || !m || !valid(m.from) || r.finished) return;
     if (!r.host) {
       if (r.owner && m.from!==r.owner) return;
-      if(m.type==='update' && m.to===r.id)return leave(tr('Cả hai hãy tải lại game để dùng bản AR mới.','Both players must reload the new AR version.'));
+      if(m.type==='update' && m.to===r.id)return leave(tr('Hãy tải lại game trên tất cả các máy để dùng bản AR mới.','All players must reload the new AR version.'));
       if (m.type==='deny' && m.to===r.id) return leave(tr('Phòng đầy hoặc trận đã bắt đầu.','Full or already playing.'));
       if (m.type==='close' && r.owner) return leave(tr('Chủ phòng đã rời trận.','The host left.'));
       if (m.type!=='state' || !acceptable(m.state) || m.state.players[0].id!==m.from) return;
@@ -273,8 +321,12 @@
       }
       if(m.state.kind==='ar' && m.state.scanVersion!==2)return leave(tr('Chủ phòng cần tải lại game để dùng bản AR mới.','Ask the host to reload the new AR version.'));
       if(r.state.phase==='play' && m.state.phase==='lobby')return;
+      if(r.owner && m.state.kind==='ar2' && roster(r.state)!==roster(m.state)){
+        if(r.playing)return leave(staleTeam());
+        stopScan(r);
+      }
       r.owner=m.from; r.last=now(); r.state=m.state;
-      if(r.state.kind==='ar' && r.state.phase==='play' && !r.playing){
+      if(camera(r.state.kind) && r.state.phase==='play' && !r.playing){
         if(!r.scanning || !r.confirmed)return leave(tr('Chưa xác nhận bạn chơi.','Opponent not confirmed.'));
         beginAR(r);
       }
@@ -287,7 +339,7 @@
     let p=s.players.find(p=>p.id===m.from);
     if (!p && m.type==='join') {
       if (s.phase!=='lobby'||s.players.length>=capacity(s.kind)) return send(r,'deny',{to:m.from});
-      if(s.kind==='ar' && m.scanVersion!==2)return send(r,'update',{to:m.from});
+      if((s.kind==='ar' && m.scanVersion!==2) || (s.kind==='ar2' && !m.teamAR))return send(r,'update',{to:m.from});
       if (!clean(m.name)) return;
       p=player(m.from,clean(m.name)); s.players.push(p);
     }
@@ -296,7 +348,11 @@
     if(m.type==='leave') return remove(r,p);
     if(m.type==='join')snapshot(r);
     if (m.type==='input') {
-      if(s.kind==='ar' && s.phase==='lobby')p.ready=m.ready===true;
+      if(s.kind==='ar2' && s.phase==='lobby'){
+        if(s.players.length===4 && m.roster===roster(s) && m.scans===(p.scans||0)+1 &&
+           m.scans<=3 && m.scans===scanRound(s)+1)p.scans=m.scans;
+        p.ready=p.scans===3 && m.ready===true;
+      }else if(s.kind==='ar' && s.phase==='lobby')p.ready=m.ready===true;
       else if(m.ready===true)p.ready=true;
       if(s.phase==='play') actions(r,p,m);
     }
@@ -305,6 +361,11 @@
   function remove(r,p) {
     const s=r.state;
     s.players=s.players.filter(x=>x!==p); r.seen.delete(p.id);
+    if(s.kind==='ar2'){
+      if(s.phase==='play')return leave(tr('Một người đã rời trận 2vs2. Trận đã đóng.','A player left the 2v2 match. Match closed.'));
+      for(const player of s.players){player.ready=false;player.scans=0;}
+      stopScan(r);snapshot(r);lobby(r);return;
+    }
     if ((s.phase==='play' || r.preparing || r.scanning) && s.players.length<2) return leave(tr('Không còn bạn chơi trong phòng.','No other players left.'));
     if(s.phase==='lobby') lobby(r);
   }
@@ -321,7 +382,7 @@
     if(typed)store.set('dtp-room-name',typed);
     document.activeElement?.blur();
     stopDirectory();
-    const r=room={host,code,id,name,listed:host && $('roomPublic').checked,last:now(),seen:new Map(),hits:[],shots:new Map(),lastJoin:0,lastInput:0,
+    const r=room={host,code,id,name,scans:0,listed:host && $('roomPublic').checked,last:now(),seen:new Map(),hits:[],shots:new Map(),lastJoin:0,lastInput:0,
       state:{phase:'lobby',kind:kindField.value,players:[player(id,name)],time:-4,base:100,targets:[],wave:1,since:0}};
     busy(true);status(tr('Đang kết nối…','Connecting…'));
     try {
@@ -339,7 +400,7 @@
               lobby(r);
             }else {
               r.lastJoin=now();
-              send(r,'join',{name,scanVersion:2});
+              send(r,'join',{name,scanVersion:2,teamAR:true});
             }
           } else r.connected=false;
         });
@@ -371,10 +432,10 @@
     for(const h of msg.hits.slice(0,4)) {
       if(!h || history.tokens<1) continue;
       history.tokens--;
-      const dmg=s.kind!=='ar' && h.crit===true?20:12;
+      const dmg=!camera(s.kind) && h.crit===true?20:12;
       if(duel(s.kind)){
         const target=s.players.find(x=>x.id===h.id);
-        if(!target||target===p||target.life!==h.life||time<target.respawn||time<target.shield) continue;
+        if(!target||target===p||(s.kind==='ar2' && ally(s,p,target))||target.life!==h.life||time<target.respawn||time<target.shield) continue;
         target.hp=Math.max(0,target.hp-dmg);
         if(!target.hp){p.score++;target.life++;target.respawn=time+3;target.shield=time+4;}
       } else {
@@ -415,7 +476,7 @@
       if(t-r.last>12) return leave(r.connected?
         tr('Không thấy phòng. Kiểm tra mã và nhờ chủ phòng mở lại game.','Room not found. Check the code and ask the host to keep the game open.'):
         tr('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.','Cannot connect. Check your network and retry.'));
-      if(r.connected && !r.host && t-r.lastJoin>1) {send(r,'join',{name:r.name,scanVersion:2});r.lastJoin=t;}
+      if(r.connected && !r.host && t-r.lastJoin>1) {send(r,'join',{name:r.name,scanVersion:2,teamAR:true});r.lastJoin=t;}
       return;
     }
     if(!r.host && t-r.last>9) return leave(tr('Mất kết nối với chủ phòng.','Host disconnected.'));
@@ -425,17 +486,18 @@
       if(room!==r) return;
     }
     if(r.scanning){
-      const valid=!!r.confirmed && r.tracker.read(W,H,1).reason==='tracked';
+      const valid=s.kind==='ar2'?r.scans===3:!!r.confirmed && r.tracker.read(W,H,1).reason==='tracked';
       if(valid!==r.ready){r.ready=valid;r.lastInput=0;}
       if(r.host){
         s.players[0].ready=valid;
-        const guest=s.players[1];
-        if(valid && guest?.ready && t-r.seen.get(guest.id)<1.6)return beginAR(r);
+        if(valid && s.players.length===capacity(s.kind) &&
+          s.players.slice(1).every(p=>p.ready && t-r.seen.get(p.id)<2))return beginAR(r);
       }
     }
     const active=s.phase==='play';
     const msg={ready:!!r.ready,move:active && s.kind==='pvp'?Math.sin(yawNow()-baseYaw):0,hits:r.hits.splice(0,4),defend:r.defend};
     r.defend=false;
+    if(!active && s.kind==='ar2'){msg.scans=r.scans;msg.roster=roster(s);}
     if(r.host){
       if(active) {runHost(r);if(r.finished)return;actions(r,s.players[0],msg);}
       if(active || t-r.lastInput>.65) {snapshot(r);r.lastInput=t;}
@@ -460,6 +522,34 @@
     }
   }
   let slowLobby=0;
+  // XOR pairs all four seats reciprocally, first with their ally, then each rival.
+  function teamScanFrame(r){
+    const s=r.state, round=scanRound(s);
+    const done=r.scans>round || r.scans===3;
+    const index=s.players.findIndex(p=>p.id===r.id);
+    const partnerOffset=[2,1,3][r.scans];
+    const target=done?null:s.players[index ^ partnerOffset];
+    if(!done && target && target.id!==r.partner){
+      r.partner=target.id;r.tracker.select(target.id);
+      $('scanName').dataset.role=r.scans?'rival':'ally';
+      const role=r.scans?tr('Đối thủ','Rival'):tr('Đồng đội','Ally');
+      set('scanName',(r.scans+1)+'/3 · '+role+' · '+slot(s,target)+' · '+target.name);
+    }
+    const view=done?{}:r.tracker.read(W,H,1);
+    const count=s.players.filter(p=>(p.id===r.id?r.scans:p.scans||0)>=r.scans).length;
+    const label=done?tr('Đã quét · Chờ cả phòng ','Scanned · Waiting for everyone ')+count+'/4':
+      view.reason==='duplicate'?tr('Trùng trang phục · Kiểm tra người cần quét hoặc đổi áo','Similar outfits · Check the player or change shirts'):
+      view.reason==='confirm'?tr('Kiểm tra tên và khung trước khi xác nhận','Check name and outline before confirming'):promptAR(view,true);
+    renderScan(view,label,done);
+  }
+  function renderScan(view,label,done){
+    set('scanText',label);
+    $('scanOutline').setAttribute('points',view.points?.map(p=>p.join(',')).join(' ')||'');
+    $('scanBar').style.transform='scaleX('+(done?1:view.progress||0)+')';
+    $('scanOK').disabled=done||view.reason!=='confirm'||!view.inside;
+    set('scanOK',done?tr('Đã xác nhận','Confirmed'):tr('Đúng bạn chơi','Confirm player'));
+    $('scanAgain').disabled=$('scanAgain').hidden=done;
+  }
   function scanFrame(seconds){
     // Avoid a WebGL stall immediately after calibration on slow devices.
     if(cam.hidden && window.GFX && !document.hidden && seconds){
@@ -467,17 +557,13 @@
     }
     const r=room;
     if(!r?.scanning)return;
+    if(r.state.kind==='ar2')return teamScanFrame(r);
     const view=r.tracker.read(W,H,1);
-    set('scanText',promptAR(view,true));
-    $('scanOutline').setAttribute('points',view.points?.map(p=>p.join(',')).join(' ')||'');
-    $('scanBar').style.transform='scaleX('+(view.progress||0)+')';
-    $('scanOK').disabled=view.reason!=='confirm'||!view.inside;
-    set('scanOK',view.reason==='tracked'?tr('Đã xác nhận','Confirmed'):tr('Đúng bạn chơi','Confirm opponent'));
-    $('scanAgain').disabled=!!r.confirmed;
-    $('scanAgain').hidden=!!r.confirmed;
+    renderScan(view,promptAR(view,true),view.reason==='tracked');
+    $('scanAgain').disabled=$('scanAgain').hidden=!!r.confirmed;
   }
   function scan(r){
-    r.scanning=true;
+    r.scanning=true;delete $('scanName').dataset.role;
     $('rooms').hidden=true;$('arScan').hidden=false;
     const foe=r.state.players.find(p=>p.id!==r.id);
     set('scanName',tr('Đăng ký · ','Register · ')+foe.name);
@@ -489,7 +575,12 @@
   $('scanAgain').onclick=()=>{if(room?.scanning && !room.confirmed)room.tracker.reset();};
   $('scanOK').onclick=()=>{
     if(!room?.scanning || !room.tracker.confirm(W,H,1))return;
-    room.confirmed=true;room.lastInput=0;scanFrame();
+    if(room.state.kind==='ar2'){
+      room.scans++;
+      if(room.host)member(room).scans=room.scans;
+      room.confirmed=room.scans===3;
+    }else room.confirmed=true;
+    room.lastInput=0;scanFrame();
   };
   $('arVerify').onclick=()=>{
     if(room?.playing && room.tracker?.confirm(W,H,zoom))$('arVerify').hidden=true;
@@ -504,27 +595,29 @@
   async function ready() {
     const r=room;
     if(!r || r.playing || r.scanning || r.finished || r.preparing) return;
-    const ar=r.state.kind==='ar';
-    if(ar && (!consent.checked || r.state.players.length!==2)) return;
+    const ar=camera(r.state.kind);
+    if(ar && (!consent.checked || r.state.players.length!==capacity(r.state.kind))) return;
     $('roomReady').disabled=true;
     if(ar) {
       // Do not enter a match until local camera and AI have processed a frame.
+      const token=r.prepareID={};
       r.preparing=true; r.arError=''; consent.disabled=true;
       audio(); goFull(); status(tr('Chuẩn bị camera…','Preparing camera…'));
       try {
-        const {createTracker}=await import('./ar-camera.mjs?v=2');
-        if(room!==r || r.finished) return;
-        r.tracker=createTracker(cam,tr,message=>{if(room===r)leave(message);});
-        await r.tracker.start(message=>{if(room===r)status(message);});
-        if(room!==r || r.finished) return;
-        if(!r.connected || r.state.players.length!==2) throw Error(tr('Cần đủ hai người kết nối.','Both players must be connected.'));
+        const {createTracker}=await import('./ar-camera.mjs?v=3');
+        if(room!==r || r.finished || r.prepareID!==token)return;
+        r.tracker=createTracker(cam,tr,message=>{if(room===r && r.prepareID===token)leave(message);},r.state.kind==='ar2');
+        await r.tracker.start(message=>{if(room===r && r.prepareID===token)status(message);});
+        if(room!==r || r.finished || r.prepareID!==token)return;
+        if(!r.connected || r.state.players.length!==capacity(r.state.kind))throw Error(tr('Cần đủ người kết nối.','All players must be connected.'));
       } catch(error) {
+        if(r.prepareID!==token)return;
         r.tracker?.close(); r.tracker=null;
         if(room!==r || r.finished) return;
         leaveFull();r.preparing=false;
         r.arError=error.name==='TypeError' ? tr('Không tải được AI. Kiểm tra mạng rồi thử lại.','Could not load AI. Check your network and retry.') : error.message;
         lobby(r);return;
-      } finally { consent.disabled=false; }
+      } finally { if(r.prepareID===token)consent.disabled=false; }
       r.preparing=false;zoom=1;keepAwake();scan(r);return;
     } else {
       r.playing=true;
@@ -537,12 +630,13 @@
     r.ready=true; r.lastInput=0;
     $('hud').classList.add('multi');
     $('hud').classList.toggle('duel',duel(r.state.kind));
+    $('hud').classList.toggle('squad',r.state.kind==='ar2');
     $('hud').classList.toggle('ar',ar); $('recenter').hidden=ar;
     $('mpLive').hidden=false;
     $('openSet2').hidden=true;
     set('pauseTitle',tr('Trận vẫn tiếp tục','Match still running'));set('quit',tr('Rời phòng','Leave room'));
     if(r.host) {
-      if(r.state.players.length<2 || r.state.players.slice(1).some(p=>!p.ready))
+      if(r.state.players.length<(ar?capacity(r.state.kind):2) || r.state.players.slice(1).some(p=>!p.ready))
         return leave(tr('Đội hình đã thay đổi. Vui lòng tạo lại phòng.','Roster changed. Please create another room.'));
       stopDirectory();
       r.started=now()+3; r.state.phase='play'; nextWave(r.state,0);snapshot(r);
@@ -602,6 +696,42 @@
     G.hp=hp;G.score=me.score;
     return true;
   }
+  function outline(ctx,points,color,caption,hp){
+    ctx.save();
+    ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#041020b3';ctx.stroke();
+    ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.fillStyle=color+'1a';ctx.fill();
+    ctx.font='bold 13px system-ui';ctx.textAlign='center';
+    const w=Math.min(W-20,Math.max(112,ctx.measureText(caption).width+20));
+    const x=clamp((points[0][0]+points[1][0])/2,w/2+5,W-w/2-5);
+    const y=clamp(Math.min(points[0][1],points[1][1])-38,12,H-42);
+    ctx.fillStyle='#07121ce6';ctx.fillRect(x-w/2,y,w,31);
+    ctx.fillStyle='#fff';ctx.fillText(caption,x,y+17,w-12);
+    ctx.fillStyle=color;ctx.fillRect(x-w/2+6,y+22,(w-12)*clamp(hp/100,0,1),4);
+    ctx.restore();
+  }
+  function teamHUD(r,time){
+    const s=r.state, me=member(r), view=r.tracker.read(W,H,zoom);
+    const target=view.focus && member(r,view.focus);
+    const hint=!me.hp?tr('Đang hồi sinh','Respawning'):
+      !target ? (view.tracks?.length?tr('Ngắm đối thủ viền đỏ','Aim at red outlines'):promptAR(view)):
+      ally(s,me,target)?tr('Đồng đội · Không tính trúng','Ally · No damage'):
+      !target.hp?tr('Đang hồi sinh','Respawning'):target.shield>time?tr('Đối thủ đang có khiên','Rival shielded'):
+      tr('Đối thủ · ','Rival · ')+target.name;
+    set('mpLive',scoreLine(s)+'\n'+slot(s,me)+' · '+hint);
+  }
+  function drawSquad(ctx,r){
+    if(hold || !G?.hp || !r.connected)return;
+    const view=r.tracker.read(W,H,zoom),s=r.state,me=member(r);
+    for(const track of view.tracks||[]){
+      const p=member(r,track.id);
+      if(!p?.hp || p===me)continue;
+      const friendly=ally(s,me,p), shield=p.shield>elapsed(r);
+      const color=friendly?'#56ffaf':'#ff5a60';
+      const label=(shield?'◇ ':'')+(friendly?tr('Đồng đội · ','Ally · '):tr('Địch · ','Rival · '))+p.name+' '+p.hp;
+      outline(ctx,track.points,color,label,p.hp);
+    }
+  }
   function hud() {
     const r=room,s=r.state, time=s.phase==='lobby'?-3:elapsed(r), left=Math.max(0,Math.ceil(90-Math.max(time,0)));
     const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
@@ -609,6 +739,7 @@
     const team=s.kind==='coop';
     const count=team?12:6;
     set('combo',duel(s.kind)?tr('Hạ gục','Kills'):t('Điểm'));
+    if(s.kind==='ar2')return teamHUD(r,time);
     if(s.kind==='ar') {
       const foe=s.players.find(p=>p.id!==r.id);
       const seen=r.tracker.read(W,H,zoom);
@@ -646,38 +777,35 @@
   };
   window.mp={
     playing:()=>!!room?.playing,
-    isAR:()=>!!room?.playing && room.state.kind==='ar',
+    isAR:()=>!!room?.playing && camera(room.state.kind),
     clearAR:()=>room?.tracker?.clear(),
     arTargets() {
+      if(room.state.kind==='ar2'){
+        const r=room;
+        if(mode!=='play'||!G?.hp||hold||!r.connected)return [];
+        const {focus}=r.tracker.read(W,H,zoom),target=focus && member(r,focus);
+        if(!target?.hp || ally(r.state,member(r),target) || target.shield>elapsed(r))return [];
+        return [{ar:true,o:target}];
+      }
       const r=room, foe=r.state.players.find(p=>p.id!==r.id);
       if(!foe?.hp || mode!=='play' || !G?.hp || hold || !r.connected || foe.shield>elapsed(r)) return [];
       return r.tracker.read(W,H,zoom).hit ? [{ar:true,o:foe}] : [];
     },
     drawAR(ctx) {
+      if(room.state.kind==='ar2')return drawSquad(ctx,room);
       const r=room, foe=r.state.players.find(p=>p.id!==r.id);
       if(!foe?.hp || hold || !G?.hp || !r.connected) return;
       const {points,hit,reason}=r.tracker.read(W,H,zoom);
       if(!points) return;
       const shield=foe.shield>elapsed(r), color=reason==='confirm'?'#ffe485':shield?'#70e4ff':hit?'#ffac58':'#66f5ce';
-      ctx.save();
-      ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
-      ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#041020b3';ctx.stroke();
-      ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.fillStyle=color+'1a';ctx.fill();
-      ctx.font='bold 13px system-ui';ctx.textAlign='center';
       const caption=reason==='confirm'?tr('Xác nhận lại','Verify'):(shield?'◇ ':'')+foe.name+'  '+foe.hp+' HP';
-      const w=Math.min(W-20,Math.max(112,ctx.measureText(caption).width+20));
-      const x=clamp((points[0][0]+points[1][0])/2,w/2+5,W-w/2-5);
-      const y=clamp(Math.min(points[0][1],points[1][1])-38,12,H-42);
-      ctx.fillStyle='#07121ce6';ctx.fillRect(x-w/2,y,w,31);
-      ctx.fillStyle='#fff';ctx.fillText(caption,x,y+17,w-12);
-      ctx.fillStyle=color;ctx.fillRect(x-w/2+6,y+22,(w-12)*clamp(foe.hp/100,0,1),4);
-      ctx.restore();
+      outline(ctx,points,color,caption,foe.hp);
     },
     blocked:()=>!!room?.playing && (room.state.phase!=='play'||G.hp<=0||elapsed(room)<0),
     hit(d,crit) {
       if(d.guard || room.hits.length>=4) return;
       room.hits.push({id:d.id,life:d.life,wave:G.wave,crit});
-      mark(crit?'crit':'hit');playClip('hit',room.state.kind==='ar'?null:posOf(d),crit?1.23:1,.75);
+      mark(crit?'crit':'hit');playClip('hit',camera(room.state.kind)?null:posOf(d),crit?1.23:1,.75);
     },
     shield(){
       if(mode==='play' && duel(room.state.kind) && !hold && G.hp>0 && G.shieldCd<=0){

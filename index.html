@@ -310,6 +310,16 @@ input[type=range]{width:120px;accent-color:var(--orange)}
 #roomList{padding:0;list-style:none}
 #roomList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #ffffff25}
 #roomList b{color:#75e6d5}
+#roomList li[data-side]{gap:8px;padding:8px 6px;overflow-wrap:anywhere;font-size:14px}
+#roomList li[data-side] b{flex:none;font-size:12px}
+#roomList li[data-side]::before{content:attr(data-side);color:#a6d9ff;background:#173854;padding:6px 8px;border-radius:7px;font-weight:800;white-space:nowrap}
+#roomList li.red::before{color:#ffb2b6;background:#522632}
+#roomList li[data-side] span{flex:1}
+#scanName[data-role=ally]{color:#78f7ba}
+#scanName[data-role=rival]{color:#ff9a94}
+#hud.squad #mpLive{font-variant-numeric:tabular-nums;border:1px solid #94e7da42}
+#hud.squad #mpLive::first-line{color:#fff;font-weight:850}
+@media(max-height:460px){#hud.squad #mpLive{max-width:32%;font-size:10px;top:calc(6px + var(--t))}}
 #roomExit{width:100%}
 #roomReady:disabled,#rooms button:disabled{opacity:.54;cursor:default}
 #mpLive{position:absolute;top:calc(74px + var(--t));left:50%;transform:translateX(-50%);max-width:94%;width:max-content;padding:5px 9px;border-radius:8px;background:#091219ce;text-align:center;font-size:12px;font-weight:700;white-space:pre-line}
@@ -351,6 +361,12 @@ input[type=range]{width:120px;accent-color:var(--orange)}
  #scanBottom .bar{margin:6px 0}
  #arScan button{min-height:36px;padding:6px 12px}
  #arVerify{bottom:calc(16px + var(--b))}
+}
+#roomLobby.teamResult{display:block}
+#roomLobby.teamResult #roomRule{color:#fff;font-weight:800;font-size:17px}
+@media(max-height:460px){
+ #roomLobby.teamResult #roomList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:4px 0}
+ #roomLobby.teamResult #roomList li{padding:5px}
 }
 </style>
 </head>
@@ -411,7 +427,7 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <div id="roomSetup">
       <label>Biệt danh<input id="roomName" maxlength="16" autocomplete="off"></label>
       <label>Chế độ phòng mới<select id="roomKind">
-        <option value="race">Thi điểm</option><option value="pvp">PvP Online</option><option value="ar">PvP AR 1vs1</option><option value="coop">Hợp tác Co-op</option>
+        <option value="race">Thi điểm</option><option value="pvp">PvP Online</option><option value="ar">PvP AR 1vs1</option><option value="ar2">PvP AR 2vs2</option><option value="coop">Hợp tác Co-op</option>
       </select></label>
       <p class="note" id="gameRule"></p>
       <label id="roomVisibility"><input type="checkbox" id="roomPublic" checked><span id="visibilityText"></span></label>
@@ -1519,7 +1535,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
-<script src="rooms.js?v=rooms3" defer></script>
+<script src="rooms.js?v=team1" defer></script>
 <script src="leaderboards.js" defer onerror="document.getElementById('openRanks').hidden=document.getElementById('resultRanks').hidden=true"></script>
 <script type="module" src="gfx.js?v=4" onerror="window.GFXfail = true"></script>
 </body>

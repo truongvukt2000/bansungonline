@@ -131,5 +131,80 @@ export function createMatcher(){
     if(!profile || count<3)return false;
     confirmed=true;verify=false;return true;
   }
-  return {update,confirm,reset,interrupt};
+  return {update,confirm,reset,interrupt,descriptor:()=>profile};
+}
+
+// 2v2 registration binds each local template to one room player. None of the
+// descriptors are sent with the room snapshots. A detection must win in both
+// directions: one player per body, and only one body for a player.
+export function createTeamMatcher(){
+  const profiles=new Map(), registration=createMatcher();
+  let selected=null, playing=false, history=new Map();
+  const overlaps=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)*.58 && Math.abs(a.y-b.y)<(a.h+b.h)*.52;
+  function interrupt(){history.clear();registration.interrupt();}
+  function reset(){profiles.clear();history.clear();playing=false;selected=null;registration.reset();}
+  function select(id){
+    if(playing || profiles.has(id) || profiles.size>=3)return;
+    selected=id;registration.reset();
+  }
+  function similar(features){
+    return [...profiles.values()].some(ref=>distance(ref,features)<36);
+  }
+  function enroll(people,time){
+    if(!selected)return {reason:'waiting'};
+    const center=people.filter(p=>Math.abs(p.x-.5)<p.w*.65 && Math.abs(p.y-.5)<p.h*.6);
+    const p=center[0];
+    if(!p || center.length>1 || people.some(q=>q!==p && overlaps(q,p))){
+      registration.reset();
+      return {reason:!people.length?'missing':!p?'center':'ambiguous'};
+    }
+    if(similar(p.features)){
+      registration.reset();return {reason:'duplicate'};
+    }
+    const result=registration.update([p],1,time);
+    if(result.reason==='confirm' && similar(registration.descriptor())){
+      registration.reset();return {reason:'duplicate'};
+    }
+    return result;
+  }
+  function confirm(){
+    if(!selected || playing || !registration.confirm())return false;
+    profiles.set(selected,registration.descriptor());
+    selected=null;registration.reset();return true;
+  }
+  function update(candidates,total,time){
+    if(total>3 || total!==candidates.length){
+      interrupt();return {reason:'ambiguous'};
+    }
+    const people=candidates.map(locate);
+    if(!playing)return enroll(people,time);
+    const tracks=[], next=new Map();
+    let reason=total?'mismatch':'missing';
+    const ranked=people.map(p=>[...profiles].map(([id,ref])=>({id,score:distance(ref,p.features)}))
+      .sort((a,b)=>a.score-b.score));
+    for(const [i,p] of people.entries()){
+      const [best,second]=ranked[i];
+      if(!best || best.score>29)continue;
+      const {id,score}=best;
+      if(second.score-score<15 || people.some((q,j)=>i!==j &&
+        (overlaps(p,q) || ranked[j].some(match=>match.id===id && match.score<34)))){
+        reason='ambiguous';continue;
+      }
+      const last=history.get(id),dt=last?time-last.time:Infinity;
+      const continuous=last && dt>0 && dt<1100 && offset(p,last,dt)<.85+Math.min(dt,600)*.001 &&
+        Math.abs(Math.log(p.h/last.h))<.48;
+      if(score>(continuous && last.count>=3?29:21))continue;
+      const velocity=axis=>continuous?mix(last['v'+axis],(p[axis]-last[axis])/dt,.55):0;
+      const count=continuous?last.count+1:1;
+      next.set(id,{...p,time,count,vx:velocity('x'),vy:velocity('y')});
+      if(count>=3)tracks.push({id,points:p.points});
+      else if(reason!=='ambiguous')reason='checking';
+    }
+    history=next;
+    return {tracks,reason:tracks.length?'tracked':reason};
+  }
+  return {update,confirm,reset,interrupt,select,
+    retry:()=>registration.reset(),
+    begin(){if(profiles.size!==3)throw Error('Incomplete team scan');playing=true;history.clear();}
+  };
 }

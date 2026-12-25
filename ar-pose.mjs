@@ -1,12 +1,12 @@
 // Loaded only for AR. The worker receives a single resized frame at a time.
 import { FilesetResolver, PoseLandmarker } from './vendor/pose-1.5/vision_bundle.mjs';
 
-export async function openPose() {
+export async function openPose(numPoses=2) {
   const base = new URL('./vendor/pose-1.5', import.meta.url).href;
   const wasm = await FilesetResolver.forVisionTasks(base, true);
   const pose = await PoseLandmarker.createFromOptions(wasm, {
     baseOptions: {modelAssetPath: base+'/pose.task', delegate:'CPU'},
-    runningMode:'VIDEO', numPoses:2, minPoseDetectionConfidence:.52,
+    runningMode:'VIDEO', numPoses, minPoseDetectionConfidence:.52,
     minPosePresenceConfidence:.52, minTrackingConfidence:.55
   });
   return {
@@ -27,7 +27,7 @@ if (typeof document==='undefined') {
   self.onmessage = async ({data}) => {
     try {
       if (!data.frame) {
-        pose = await openPose();
+        pose = await openPose(data.numPoses);
         self.postMessage({ready:true});
       } else {
         self.postMessage({people:pose.detect(data.frame,data.time)});
