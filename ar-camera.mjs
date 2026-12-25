@@ -75,7 +75,7 @@ export function createTracker(video, tr, fatal, team=false) {
   const ctl=new AbortController(), signal=ctl.signal;
   const canvas=document.createElement('canvas'), context=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   const matcher=team?createTeamMatcher():createMatcher();
-  let stream, ai, timer, lastFrame=-1, lastChange=0, sample, playing=false;
+  let stream, ai, timer, lastFrame=-1, lastChange=0, sample, playing=false, waiting=false;
   // On slow devices the result may arrive late. Recheck the current image
   // before using it; never extend a hit across camera motion or a stalled feed.
   const check=document.createElement('canvas');
@@ -108,6 +108,8 @@ export function createTracker(video, tr, fatal, team=false) {
     const vw=video.videoWidth, vh=video.videoHeight;
     if(signal.aborted || !vw || !vh || video.readyState<2 || video.currentTime===lastFrame) return;
     lastFrame=video.currentTime;lastChange=clock();
+    // A confirmed seat needs no further inference until the next pairing.
+    if(waiting)return;
     const k=Math.min(1,448/Math.max(vw,vh));
     const w=Math.round(vw*k), h=Math.round(vh*k);
     if(canvas.width!==w || canvas.height!==h){clear();canvas.width=w;canvas.height=h;}
@@ -123,7 +125,8 @@ export function createTracker(video, tr, fatal, team=false) {
       const features=outfit(pixels,points,person.slice(4));
       if(features)candidates.push({points,features});
     }
-    const result=done-time>1450 || (done-time>180 && changed(base,signature(video)))
+    const scanning=team && !playing;
+    const result=done-time>(scanning?2200:1450) || (done-time>180 && changed(base,signature(video)))
       ? matcher.update([],0,time) : matcher.update(candidates,people.length,time);
     sample={time,base,done,checked:0,...result,vw,vh};
   }
@@ -172,7 +175,11 @@ export function createTracker(video, tr, fatal, team=false) {
     if(!sample || signal.aborted || video.paused || document.hidden || video.readyState<2 ||
        !stream.active || sample.vw!==video.videoWidth || sample.vh!==video.videoHeight) return {};
     const t=clock();
-    if(t-sample.time>1450 || t-sample.done>650 || t-lastChange>1250) return {slow:true};
+    // Allow extra time to tap only for a stable registration frame. Check it
+    // against the live feed again at confirmation, even on a slow phone.
+    const confirming=team && !playing && sample.reason==='confirm';
+    if(t-sample.time>(confirming?2200:1450) || t-sample.done>(confirming?1500:650) ||
+       t-lastChange>(confirming?2000:1250)) return {slow:true};
     if(t-sample.time>180 && t-sample.checked>60) {
       sample.checked=t;
       if(changed(sample.base,signature(video))) { sample=null; return {}; }
@@ -192,14 +199,16 @@ export function createTracker(video, tr, fatal, team=false) {
     return {points,reason,progress,inside,hit:playing && reason==='tracked' && inside};
   }
   function confirm(width,height,zoom){
+    if(team && !playing && sample)sample.checked=0;
     const view=read(width,height,zoom);
     if(view.reason!=='confirm' || !view.inside || !matcher.confirm())return false;
+    if(team && !playing)waiting=true;
     sample.reason='tracked';
     return true;
   }
   return {start,read,clear,close,confirm,
-    select(id){clear();matcher.select(id);},
-    begin(){if(team){clear();matcher.begin();}playing=true;},
+    select(id){waiting=false;clear();matcher.select(id);},
+    begin(){if(team){waiting=false;clear();matcher.begin();}playing=true;},
     reset(){if(!playing){clear();if(team)matcher.retry();else matcher.reset();}}
   };
 }

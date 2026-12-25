@@ -368,6 +368,26 @@ input[type=range]{width:120px;accent-color:var(--orange)}
  #roomLobby.teamResult #roomList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:4px 0}
  #roomLobby.teamResult #roomList li{padding:5px}
 }
+#teamPicker{grid-column:1/-1;margin:12px 0 5px}
+#teamPicker .row{gap:10px}
+#teamPicker button{flex:1;min-height:52px;font-size:16px;font-weight:800;border-radius:12px;border:1px solid currentColor}
+#teamBlue{background:#123554;color:#9bd7ff}
+#teamRed{background:#502230;color:#ffb8bc}
+#teamPicker button[aria-pressed=true]{border-width:2px;box-shadow:inset 0 0 0 2px #07121b;opacity:1;color:#fff}
+#teamBlue[aria-pressed=true]{background:#105693}
+#teamRed[aria-pressed=true]{background:#9e293b}
+#teamHint{margin:8px 0 0;font-size:13px;color:#d4e1ea;text-align:center}
+#roomList li.waiting::before{color:#cad4db;background:#303c49}
+@media(max-height:460px){#teamPicker{margin:0}#teamPicker button{min-height:42px}}
+#rooms #roomLobby:has(#teamPicker:not([hidden])) #roomRule{font-size:13px;margin:8px 0}
+#rooms #roomLobby:has(#teamPicker:not([hidden])) #roomList{margin:6px 0}
+#rooms #roomLobby:has(#teamPicker:not([hidden])) #arConsent{margin:8px 0;font-size:13px;padding:9px}
+#roomLobby:has(#teamPicker:not([hidden])) #roomList li{padding:5px 6px}
+@media(max-height:460px){
+ #rooms #roomLobby:has(#teamPicker:not([hidden])) #roomList{grid-row:3/5;grid-column:1}
+ #rooms #roomLobby:has(#teamPicker:not([hidden])) #arConsent{grid-row:3;grid-column:2;margin:0;font-size:12px}
+ #rooms #roomLobby:has(#teamPicker:not([hidden])) #roomReady{grid-row:4;grid-column:2}
+}
 </style>
 </head>
 <body>
@@ -437,6 +457,10 @@ input[type=range]{width:120px;accent-color:var(--orange)}
     <div id="roomLobby" hidden>
       <button class="plain" id="roomCopy"></button>
       <p id="roomRule" class="note"></p>
+      <div id="teamPicker" hidden>
+        <div class="row"><button id="teamBlue" aria-pressed="false"></button><button id="teamRed" aria-pressed="false"></button></div>
+        <p id="teamHint" role="status"></p>
+      </div>
       <ol id="roomList"></ol>
       <label id="arConsent" hidden><input type="checkbox" id="arAgree"><span id="arNotice"></span></label>
       <button class="big" id="roomReady"></button>
@@ -1535,7 +1559,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') keys.fire = false; if (e.key === 'Shift') keys.aim = false; });
 </script>
-<script src="rooms.js?v=team1" defer></script>
+<script src="rooms.js?v=pick1" defer></script>
 <script src="leaderboards.js" defer onerror="document.getElementById('openRanks').hidden=document.getElementById('resultRanks').hidden=true"></script>
 <script type="module" src="gfx.js?v=4" onerror="window.GFXfail = true"></script>
 </body>
